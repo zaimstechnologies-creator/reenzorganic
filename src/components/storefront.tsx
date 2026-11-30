@@ -96,7 +96,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
 function StoreHeader({ currentPage }: { currentPage: StorefrontShellProps["currentPage"] }) {
   return (
     <header className="sticky top-0 z-50 border-b border-reenz-sage/10 bg-[#1a251d]/95 text-reenz-sage backdrop-blur-md transition-all">
-      <div className="relative mx-auto grid h-20 w-full max-w-[1480px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="relative mx-auto grid h-20 w-full max-w-[1480px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 sm:px-6 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-8">
         <Link className="inline-flex w-fit shrink-0 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-reenz-gold" href="/" aria-label="Reenz Organic home">
           <Image
             src={resolveStoreImage("/assets/images/logo.png")}

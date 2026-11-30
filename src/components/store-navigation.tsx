@@ -43,7 +43,7 @@ export function StoreNavigation({ currentPage }: StoreNavigationProps) {
     <>
       <button
         ref={toggleRef}
-        className="grid size-10 cursor-pointer place-items-center rounded-full border border-reenz-sage/30 bg-transparent text-reenz-sage transition-colors hover:bg-reenz-sage/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-leaf md:hidden"
+        className="absolute top-1/2 right-16 z-10 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-reenz-sage/30 bg-transparent text-reenz-sage transition-colors hover:bg-reenz-sage/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-leaf md:hidden"
         type="button"
         aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
         aria-controls="primary-navigation"
