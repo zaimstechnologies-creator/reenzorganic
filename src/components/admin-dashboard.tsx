@@ -592,6 +592,19 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
       }),
     [orderSearch, orderStatusFilter, orders],
   );
+  const orderStatusCounts = useMemo(() => {
+    const counts = {
+      pending: 0,
+      confirmed: 0,
+      dispatched: 0,
+      cancelled: 0,
+      completed: 0,
+    };
+    for (const order of orders) {
+      counts[order.status] += 1;
+    }
+    return counts;
+  }, [orders]);
   const publishedCount = products.filter((product) => product.published).length;
   const draftCount = products.length - publishedCount;
 
@@ -844,7 +857,7 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
         </div>
       </header>
 
-      <section className="mx-auto w-full max-w-[1480px] px-[clamp(1.25rem,3.2vw,3.5rem)] py-[clamp(2rem,3.2vw,3.5rem)] pb-16 text-reenz-ink max-[980px]:px-6 max-[760px]:px-4 max-[760px]:py-7 max-[760px]:pb-12" id={section}>
+      <section className={`mx-auto w-full max-w-[1480px] px-[clamp(1.25rem,3.2vw,3.5rem)] py-[clamp(2rem,3.2vw,3.5rem)] pb-16 text-reenz-ink max-[980px]:px-6 max-[760px]:px-4 max-[760px]:py-7 max-[760px]:pb-12 ${section === "products" ? "min-[761px]:pb-6" : ""}`} id={section}>
         <div className="mb-7 flex items-end justify-between gap-6 max-[760px]:items-start max-[760px]:flex-col">
           <div>
             <p className="m-0 text-sm font-semibold text-reenz-leaf">Your organic storefront</p>
@@ -1016,14 +1029,22 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                 </div>
               </div>
 
-                  <Table className="min-w-[900px]">
+                  <Table
+                    className="min-w-[900px]"
+                    containerClassName="min-h-56 max-h-[calc(100dvh_-_32.5rem)] overflow-y-auto overscroll-y-contain focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-reenz-leaf max-[760px]:min-h-0 max-[760px]:max-h-none max-[760px]:overflow-y-visible min-[981px]:max-h-[calc(100dvh_-_30.5rem)]"
+                    containerProps={{
+                      role: "region",
+                      tabIndex: 0,
+                      "aria-label": "Product catalog table",
+                    }}
+                  >
                     <TableHeader>
                       <TableRow className="border-b border-reenz-border bg-reenz-sage/70 hover:bg-reenz-sage/70">
-                        <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Product</TableHead>
-                        <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Category</TableHead>
-                        <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Price range</TableHead>
-                        <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Status</TableHead>
-                        <TableHead className="h-12 px-4 text-right text-xs font-semibold tracking-wide text-reenz-muted">Actions</TableHead>
+                        <TableHead className="sticky top-0 z-10 h-12 bg-reenz-sage/70 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Product</TableHead>
+                        <TableHead className="sticky top-0 z-10 h-12 bg-reenz-sage/70 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Category</TableHead>
+                        <TableHead className="sticky top-0 z-10 h-12 bg-reenz-sage/70 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Price range</TableHead>
+                        <TableHead className="sticky top-0 z-10 h-12 bg-reenz-sage/70 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Status</TableHead>
+                        <TableHead className="sticky top-0 z-10 h-12 bg-reenz-sage/70 px-4 text-right text-xs font-semibold tracking-wide text-reenz-muted">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -1087,6 +1108,46 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
           </>
         ) : (
           <>
+            <div className="my-8 grid grid-cols-2 gap-3 min-[640px]:grid-cols-3 min-[1200px]:grid-cols-6" role="group" aria-label="Filter orders by status">
+              {[
+                { value: "all", label: "All orders", count: orders.length },
+                ...orderStatuses.map((status) => ({
+                  value: status,
+                  label: orderStatusLabels[status],
+                  count: orderStatusCounts[status],
+                })),
+              ].map(({ value, label, count }) => {
+                const selected = orderStatusFilter === value;
+                const indicatorClass =
+                  value === "all" || value === "completed"
+                    ? "bg-reenz-green"
+                    : value === "pending"
+                      ? "bg-reenz-gold"
+                      : value === "confirmed"
+                        ? "bg-reenz-leaf"
+                        : value === "dispatched"
+                          ? "bg-reenz-sage"
+                          : "bg-reenz-muted/50";
+
+                return (
+                  <button
+                    className={`grid min-h-[88px] w-full grid-cols-[1fr_auto] items-center gap-3 rounded-xl border p-4 text-left shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-leaf ${selected ? "border-reenz-green bg-reenz-sage/60" : "border-reenz-border bg-reenz-paper hover:border-reenz-leaf/60"}`}
+                    key={value}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setOrderStatusFilter(value)}
+                  >
+                    <span className="grid gap-1">
+                      <span className="text-xs font-medium text-reenz-muted">{label}</span>
+                      <strong className="text-2xl leading-none text-reenz-ink">
+                        {dataReady ? count : "—"}
+                      </strong>
+                    </span>
+                    <span aria-hidden="true" className={`size-2.5 rounded-full ${indicatorClass}`} />
+                  </button>
+                );
+              })}
+            </div>
             <Card className="overflow-hidden rounded-xl border-reenz-border bg-reenz-paper py-0 shadow-sm">
               <CardContent className="p-0">
               <div className="flex items-center justify-between gap-5 border-b border-reenz-border px-5 py-4 max-[980px]:items-start max-[980px]:flex-col max-[760px]:px-4">
