@@ -26,9 +26,14 @@ function ProductCard({
 
   return (
     <article
-      className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-reenz-border bg-reenz-paper transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_-15px_rgba(21,32,24,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-green"
+      className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-reenz-border bg-reenz-paper transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_-15px_rgba(21,32,24,0.12)]"
     >
-      <div>
+      <Link
+        aria-label={`View details for ${cardTitle}`}
+        className="block rounded-t-2xl text-reenz-forest no-underline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-reenz-green"
+        href={`/products/${encodeURIComponent(product.id)}`}
+        prefetch={false}
+      >
         <div className="relative h-60 overflow-hidden bg-[#EAE8DD]">
           {image && (
             <Image
@@ -56,8 +61,11 @@ function ProductCard({
               {product.description}
             </p>
           )}
+          <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-reenz-green">
+            View product <ArrowRight aria-hidden="true" size={14} />
+          </span>
         </div>
-      </div>
+      </Link>
       <div className="px-5 pb-5 pt-2">
         <AddToCartButton
           className="group/button flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-reenz-border bg-reenz-cream/40 px-4 py-2.5 text-xs font-semibold text-reenz-forest no-underline transition-all duration-200 hover:border-reenz-green/30 hover:bg-reenz-green hover:text-reenz-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-gold"
@@ -136,16 +144,16 @@ function StoreFooter() {
               Follow us
             </h2>
             <nav className="flex items-center gap-2.5" aria-label="Social media">
-              <a className="flex size-9 items-center justify-center rounded-full border border-reenz-sage/10 bg-[#243527] text-reenz-sage/80 no-underline transition-colors hover:-translate-y-0.5 hover:border-reenz-gold hover:bg-reenz-green hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-gold" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+              <a className="flex size-9 items-center justify-center rounded-full border border-reenz-sage/10 bg-[#243527] text-reenz-sage/80 no-underline transition-colors hover:-translate-y-0.5 hover:border-reenz-gold hover:bg-reenz-green hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-gold" href="https://www.facebook.com/reenzorganic" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
                 <FaFacebookF aria-hidden="true" size={15} />
               </a>
-              <a className="flex size-9 items-center justify-center rounded-full border border-reenz-sage/10 bg-[#243527] text-reenz-sage/80 no-underline transition-colors hover:-translate-y-0.5 hover:border-reenz-gold hover:bg-reenz-green hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-gold" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+              <a className="flex size-9 items-center justify-center rounded-full border border-reenz-sage/10 bg-[#243527] text-reenz-sage/80 no-underline transition-colors hover:-translate-y-0.5 hover:border-reenz-gold hover:bg-reenz-green hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-gold" href="https://www.instagram.com/reenzorganic/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
                 <FaInstagram aria-hidden="true" size={15} />
               </a>
-              <a className="flex size-9 items-center justify-center rounded-full border border-reenz-sage/10 bg-[#243527] text-reenz-sage/80 no-underline transition-colors hover:-translate-y-0.5 hover:border-reenz-gold hover:bg-reenz-green hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-gold" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+              <a className="flex size-9 items-center justify-center rounded-full border border-reenz-sage/10 bg-[#243527] text-reenz-sage/80 no-underline transition-colors hover:-translate-y-0.5 hover:border-reenz-gold hover:bg-reenz-green hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-gold" href="https://www.youtube.com/@ReenZOrganic/" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
                 <FaYoutube aria-hidden="true" size={15} />
               </a>
-              <a className="flex size-9 items-center justify-center rounded-full border border-reenz-sage/10 bg-[#243527] text-reenz-sage/80 no-underline transition-colors hover:-translate-y-0.5 hover:border-reenz-gold hover:bg-reenz-green hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-gold" href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
+              <a className="flex size-9 items-center justify-center rounded-full border border-reenz-sage/10 bg-[#243527] text-reenz-sage/80 no-underline transition-colors hover:-translate-y-0.5 hover:border-reenz-gold hover:bg-reenz-green hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-gold" href="https://www.tiktok.com/@reenz.organic.ori?_r=1&_t=ZS-95c5bOm6LoL" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
                 <FaTiktok aria-hidden="true" size={15} />
               </a>
             </nav>

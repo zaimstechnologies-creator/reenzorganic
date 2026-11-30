@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { productCategories, type ProductInput, type ProductVariant } from "@/lib/products";
+import { getProductVideoSource } from "@/lib/product-video";
 
 type ValidationResult =
   | { success: true; product: ProductInput }
@@ -14,7 +15,8 @@ export function validateProductInput(value: unknown): ValidationResult {
     return { success: false, message: "Enter valid product details." };
   }
 
-  const { name, category, description, alt, variants, published } = value;
+  const { name, category, description, videoUrl, alt, variants, published } = value;
+  const normalizedVideoUrl = typeof videoUrl === "string" ? videoUrl.trim() : "";
   if (
     typeof name !== "string" ||
     name.trim().length < 1 ||
@@ -23,15 +25,20 @@ export function validateProductInput(value: unknown): ValidationResult {
     !productCategories.some((item) => item.value === category) ||
     typeof description !== "string" ||
     description.length > 5000 ||
+    (videoUrl !== undefined && typeof videoUrl !== "string") ||
+    normalizedVideoUrl.length > 2048 ||
     (alt !== undefined && typeof alt !== "string") ||
     typeof published !== "boolean" ||
     !Array.isArray(variants) ||
     variants.length < 1 ||
     variants.length > 20
   ) {
+    return { success: false, message: "Check the product details." };
+  }
+  if (normalizedVideoUrl && !getProductVideoSource(normalizedVideoUrl)) {
     return {
       success: false,
-      message: "Check the product name, category, description, and publication status.",
+      message: "Use a secure YouTube, Vimeo, MP4 or WebM video URL.",
     };
   }
 
@@ -73,6 +80,7 @@ export function validateProductInput(value: unknown): ValidationResult {
       name: name.trim(),
       category: category as ProductInput["category"],
       description: description.trim(),
+      videoUrl: normalizedVideoUrl,
       alt: typeof alt === "string" && alt.trim() ? alt.trim().slice(0, 300) : name.trim(),
       variants: parsedVariants,
       published,

@@ -71,6 +71,7 @@ type ProductForm = {
   name: string;
   category: ProductCategory;
   description: string;
+  videoUrl: string;
   image: string;
   published: boolean;
   variants: VariantForm[];
@@ -86,6 +87,7 @@ const blankForm: ProductForm = {
   name: "",
   category: "dry-fruits",
   description: "",
+  videoUrl: "",
   image: "",
   published: true,
   variants: [{ id: "", title: "", price: "" }],
@@ -96,6 +98,7 @@ function formFromProduct(product: Product): ProductForm {
     name: product.name,
     category: product.category,
     description: product.description,
+    videoUrl: product.videoUrl ?? "",
     image: product.image,
     published: product.published,
     variants: product.variants.map((variant) => ({
@@ -345,6 +348,26 @@ function ProductEditor({
         />
         <p className="text-xs leading-relaxed text-reenz-muted" role="status" aria-live="polite">
           {descriptionStatus || "Gemini suggests two friendly, easy-to-read lines from the product name. Weight and size details are left out. Edit the draft as needed."}
+        </p>
+      </div>
+
+      <div className="grid gap-2">
+        <Label className="text-sm font-semibold text-reenz-green" htmlFor="product-video-url">
+          Product video URL (optional)
+        </Label>
+        <Input
+          id="product-video-url"
+          name="videoUrl"
+          type="url"
+          autoComplete="url"
+          maxLength={2048}
+          value={form.videoUrl}
+          onChange={(event) => setField("videoUrl", event.target.value)}
+          aria-describedby="product-video-help"
+          placeholder="https://youtu.be/… or https://example.com/video.mp4"
+        />
+        <p id="product-video-help" className="text-xs leading-relaxed text-reenz-muted">
+          Use a secure YouTube, Vimeo, MP4 or WebM URL. It will appear on the product page.
         </p>
       </div>
 
@@ -620,6 +643,7 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
         name: form.name,
         category: form.category,
         description: form.description,
+        videoUrl: form.videoUrl.trim(),
         alt: form.name,
         published: form.published,
         variants: form.variants.map((variant) => ({
@@ -672,6 +696,7 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
           name: product.name,
           category: product.category,
           description: product.description,
+          videoUrl: product.videoUrl ?? "",
           alt: product.alt,
           published: !product.published,
           variants: product.variants,

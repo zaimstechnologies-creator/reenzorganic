@@ -19,6 +19,7 @@ export type Product = {
   category: ProductCategory;
   description: string;
   image: string;
+  videoUrl?: string;
   alt: string;
   variants: ProductVariant[];
   published: boolean;

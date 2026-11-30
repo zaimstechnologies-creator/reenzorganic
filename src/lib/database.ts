@@ -29,6 +29,7 @@ type ProductDocument = Document & {
   name: string;
   category: string;
   description: string;
+  videoUrl?: string;
   imageData?: Binary;
   imageContentType?: "image/jpeg" | "image/png" | "image/webp";
   imageUpdatedAt?: Date;
@@ -164,6 +165,7 @@ function readProduct(row: ProductDocument): Product {
     name: row.name,
     category: category.value,
     description: row.description,
+    videoUrl: typeof row.videoUrl === "string" ? row.videoUrl : "",
     image,
     alt: row.alt,
     variants: readVariants(row.variants),
@@ -339,6 +341,7 @@ export async function createProduct(
     name: product.name,
     category: product.category,
     description: product.description,
+    videoUrl: product.videoUrl ?? "",
     alt: product.alt,
     variants: product.variants,
     published: product.published,
@@ -366,6 +369,7 @@ export async function updateProduct(
     name: product.name,
     category: product.category,
     description: product.description,
+    videoUrl: product.videoUrl ?? "",
     alt: product.alt,
     variants: product.variants,
     published: product.published,
