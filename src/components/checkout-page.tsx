@@ -30,6 +30,7 @@ function getProductAndVariant(line: CartLine, products: Product[]) {
 type PlacedOrder = {
   id: string;
   totalCents: number;
+  confirmationEmailSent?: boolean;
 };
 
 function readPlacedOrder(value: unknown): PlacedOrder | null {
@@ -48,7 +49,14 @@ function readPlacedOrder(value: unknown): PlacedOrder | null {
   ) {
     return null;
   }
-  return { id: value.order.id, totalCents: value.order.totalCents };
+  return {
+    id: value.order.id,
+    totalCents: value.order.totalCents,
+    confirmationEmailSent:
+      "confirmationEmailSent" in value && typeof value.confirmationEmailSent === "boolean"
+        ? value.confirmationEmailSent
+        : undefined,
+  };
 }
 
 export function CheckoutPage({ products }: { products: Product[] }) {
@@ -153,6 +161,11 @@ export function CheckoutPage({ products }: { products: Product[] }) {
               <p className="mb-2 text-sm leading-6 text-reenz-muted">
                 Thank you. Your order has been saved and our team will follow up about delivery.
               </p>
+              {placedOrder.confirmationEmailSent === false && (
+                <p className="mb-2 text-sm text-amber-800" role="status">
+                  Your order is saved, but we couldn’t send the email confirmation.
+                </p>
+              )}
               <p className="mb-5 text-sm text-reenz-muted">
                 Order <strong className="font-semibold text-reenz-forest">#{placedOrder.id.slice(0, 8)}</strong>
                 {" · "}

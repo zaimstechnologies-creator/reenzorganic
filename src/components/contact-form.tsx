@@ -26,12 +26,16 @@ export function ContactForm() {
           message: formData.get("message"),
         }),
       });
-      const result: { error?: string } = await response.json();
+      const result: { error?: string; emailSent?: boolean } = await response.json();
       if (!response.ok) {
         throw new Error(result.error ?? "Your message could not be sent.");
       }
       form.reset();
-      setSuccess("Thanks for reaching out. Your message has been received.");
+      setSuccess(
+        result.emailSent === false
+          ? "Your message was saved, but we couldn't email the team notification. Please contact us again later if you don't hear back."
+          : "Thanks for reaching out. Your message has been received.",
+      );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Your message could not be sent.");
     } finally {

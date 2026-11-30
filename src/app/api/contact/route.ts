@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createContactMessage } from "@/lib/database";
 import { isSameOriginRequest } from "@/lib/admin-auth";
+import { sendContactNotification } from "@/lib/email";
 
 type ContactBody = {
   name: string;
@@ -51,20 +52,29 @@ export async function POST(request: Request) {
     );
   }
 
+  const details = {
+    name: body.name.trim(),
+    email: body.email.trim(),
+    phone: body.phone.trim(),
+    message: body.message.trim(),
+  };
   try {
-    await createContactMessage({
-      name: body.name.trim(),
-      email: body.email.trim(),
-      phone: body.phone.trim(),
-      message: body.message.trim(),
-    });
+    await createContactMessage(details);
   } catch (error) {
     console.error("Could not save contact message.", error);
     return NextResponse.json(
-      { error: "Your message could not be sent right now. Please try again shortly." },
+      { error: "Your message could not be saved right now. Please try again shortly." },
       { status: 503 },
     );
   }
 
-  return NextResponse.json({ sent: true }, { status: 201 });
+  let emailSent = true;
+  try {
+    await sendContactNotification(details);
+  } catch (error) {
+    emailSent = false;
+    console.error("Could not email contact message notification.", error);
+  }
+
+  return NextResponse.json({ sent: true, emailSent }, { status: 201 });
 }

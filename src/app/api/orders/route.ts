@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createOrder } from "@/lib/database";
 import type { CheckoutDetails, CheckoutLine } from "@/lib/orders";
 import { isSameOriginRequest } from "@/lib/admin-auth";
+import { sendOrderConfirmation } from "@/lib/email";
 
 type CheckoutRequest = Omit<CheckoutDetails, "customerName"> & {
   name: string;
@@ -98,8 +99,22 @@ export async function POST(request: Request) {
     );
   }
 
+  let confirmationEmailSent: boolean | undefined;
+  if (order.email) {
+    confirmationEmailSent = true;
+    try {
+      await sendOrderConfirmation(order);
+    } catch (error) {
+      confirmationEmailSent = false;
+      console.error("Could not email order confirmation.", error);
+    }
+  }
+
   return NextResponse.json(
-    { order: { id: order.id, totalCents: order.totalCents, status: order.status } },
+    {
+      order: { id: order.id, totalCents: order.totalCents, status: order.status },
+      ...(confirmationEmailSent === undefined ? {} : { confirmationEmailSent }),
+    },
     { status: 201, headers: { "Cache-Control": "no-store" } },
   );
 }
