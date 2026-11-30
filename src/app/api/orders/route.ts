@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { createOrder } from "@/lib/database";
-import { isPaymentMethod, type CheckoutDetails, type CheckoutLine } from "@/lib/orders";
+import {
+  isCheckoutPaymentMethod,
+  type CheckoutDetails,
+  type CheckoutLine,
+} from "@/lib/orders";
 import { isSameOriginRequest } from "@/lib/admin-auth";
 import { sendOrderNotification } from "@/lib/order-notifications";
 
@@ -29,7 +33,7 @@ function isCheckoutRequest(value: unknown): value is CheckoutRequest {
     body.email.trim().length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()) ||
     typeof body.paymentMethod !== "string" ||
-    !isPaymentMethod(body.paymentMethod) ||
+    !isCheckoutPaymentMethod(body.paymentMethod) ||
     !Array.isArray(body.items) ||
     body.items.length < 1 ||
     body.items.length > 25

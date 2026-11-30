@@ -16,8 +16,15 @@ export const orderStatusLabels: Record<OrderStatus, string> = {
 export const paymentMethods = ["cod", "bank_transfer", "card"] as const;
 export type PaymentMethod = (typeof paymentMethods)[number];
 
+export const checkoutPaymentMethods = ["cod"] as const;
+export type CheckoutPaymentMethod = (typeof checkoutPaymentMethods)[number];
+
 export function isPaymentMethod(value: string): value is PaymentMethod {
   return paymentMethods.some((method) => method === value);
+}
+
+export function isCheckoutPaymentMethod(value: string): value is CheckoutPaymentMethod {
+  return checkoutPaymentMethods.some((method) => method === value);
 }
 
 export const paymentMethodLabels: Record<PaymentMethod, string> = {
@@ -59,5 +66,5 @@ export type CheckoutDetails = {
   email: string;
   phone: string;
   address: string;
-  paymentMethod: PaymentMethod;
+  paymentMethod: CheckoutPaymentMethod;
 };
