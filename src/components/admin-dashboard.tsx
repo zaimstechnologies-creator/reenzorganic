@@ -281,10 +281,10 @@ function ProductEditor({
   }
 
   return (
-    <form className="admin-form" onSubmit={submit}>
-      <div className="admin-form-grid">
-        <div className="admin-form-field">
-          <Label htmlFor="product-name">Product name</Label>
+    <form className="grid gap-5" onSubmit={submit}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2">
+          <Label className="text-sm font-semibold text-reenz-green" htmlFor="product-name">Product name</Label>
           <Input
             id="product-name"
             value={form.name}
@@ -293,8 +293,8 @@ function ProductEditor({
             maxLength={160}
           />
         </div>
-        <div className="admin-form-field">
-          <Label htmlFor="product-category">Category</Label>
+        <div className="grid gap-2">
+          <Label className="text-sm font-semibold text-reenz-green" htmlFor="product-category">Category</Label>
           <Select
             value={form.category}
             onValueChange={(value) => {
@@ -317,9 +317,9 @@ function ProductEditor({
         </div>
       </div>
 
-      <div className="admin-form-field">
+      <div className="grid gap-2">
         <div className="flex items-center justify-between gap-3">
-          <Label htmlFor="product-description">Description</Label>
+          <Label className="text-sm font-semibold text-reenz-green" htmlFor="product-description">Description</Label>
           <Button
             type="button"
             variant="outline"
@@ -343,13 +343,13 @@ function ProductEditor({
           rows={3}
           maxLength={5000}
         />
-        <p className="admin-file-note" role="status" aria-live="polite">
+        <p className="text-xs leading-relaxed text-reenz-muted" role="status" aria-live="polite">
           {descriptionStatus || "Gemini suggests two friendly, easy-to-read lines from the product name. Weight and size details are left out. Edit the draft as needed."}
         </p>
       </div>
 
-      <div className="admin-form-field">
-        <Label htmlFor="product-image-file">Product photo (optional)</Label>
+      <div className="grid gap-2">
+        <Label className="text-sm font-semibold text-reenz-green" htmlFor="product-image-file">Product photo (optional)</Label>
         <Input
           id="product-image-file"
           type="file"
@@ -360,34 +360,34 @@ function ProductEditor({
             if (file) setRemoveImage(false);
           }}
         />
-        <p className="admin-file-note">
+        <p className="text-xs leading-relaxed text-reenz-muted">
           Images are stored in the database. Upload JPEG, PNG or WebP up to 4 MB.
         </p>
         {form.image && !imageFile && !removeImage && (
-          <div className="admin-form-field">
-            <p className="admin-file-note">This product has an image stored in the database.</p>
+          <div className="grid gap-2">
+            <p className="text-xs leading-relaxed text-reenz-muted">This product has an image stored in the database.</p>
             <Button type="button" variant="outline" size="sm" onClick={() => setRemoveImage(true)}>
               Remove current image
             </Button>
           </div>
         )}
         {form.image && removeImage && (
-          <div className="admin-form-field">
-            <p className="admin-file-note">The current image will be removed when you save.</p>
+          <div className="grid gap-2">
+            <p className="text-xs leading-relaxed text-reenz-muted">The current image will be removed when you save.</p>
             <Button type="button" variant="outline" size="sm" onClick={() => setRemoveImage(false)}>
               Keep current image
             </Button>
           </div>
         )}
         {form.image && imageFile && (
-          <p className="admin-file-note">The uploaded image will replace the current image when saved.</p>
+          <p className="text-xs leading-relaxed text-reenz-muted">The uploaded image will replace the current image when saved.</p>
         )}
       </div>
 
-      <div className="admin-variant-heading">
-        <div className="admin-form-field">
-          <span>Options and pricing</span>
-          <p className="admin-file-note">Add a size or leave its name blank for a single price.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="grid gap-1">
+          <span className="text-sm font-semibold text-reenz-green">Options and pricing</span>
+          <p className="text-xs leading-relaxed text-reenz-muted">Add a size or leave its name blank for a single price.</p>
         </div>
         <Button
           type="button"
@@ -405,9 +405,9 @@ function ProductEditor({
         </Button>
       </div>
       {form.variants.map((variant, index) => (
-        <div className="admin-variant" key={variant.id || `new-${index}`}>
-          <div className="admin-form-field">
-            <Label htmlFor={`variant-title-${index}`}>Option name</Label>
+        <div className="grid items-end gap-3 border-t border-reenz-border pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_auto]" key={variant.id || `new-${index}`}>
+          <div className="grid gap-2">
+            <Label className="text-sm font-semibold text-reenz-green" htmlFor={`variant-title-${index}`}>Option name</Label>
             <Input
               id={`variant-title-${index}`}
               value={variant.title}
@@ -416,8 +416,8 @@ function ProductEditor({
               placeholder="250g"
             />
           </div>
-          <div className="admin-form-field">
-            <Label htmlFor={`variant-price-${index}`}>Price (PKR)</Label>
+          <div className="grid gap-2">
+            <Label className="text-sm font-semibold text-reenz-green" htmlFor={`variant-price-${index}`}>Price (PKR)</Label>
             <Input
               id={`variant-price-${index}`}
               value={variant.price}
@@ -433,6 +433,7 @@ function ProductEditor({
             variant="outline"
             size="sm"
             aria-label={`Remove option ${index + 1}`}
+            className="max-sm:justify-self-end"
             onClick={() =>
               setForm((current) => ({
                 ...current,
@@ -446,7 +447,7 @@ function ProductEditor({
         </div>
       ))}
 
-      <label className="admin-check-row">
+      <label className="flex items-center gap-2.5 text-sm text-reenz-ink">
         <input
           type="checkbox"
           checked={form.published}
@@ -455,7 +456,7 @@ function ProductEditor({
         Publish this product on the storefront
       </label>
 
-      <div className="admin-dialog-footer">
+      <div className="flex flex-wrap justify-end gap-2 pt-1">
         <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
           Cancel
         </Button>
@@ -779,62 +780,63 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
   }
 
   return (
-    <main className="admin-layout">
-      <aside className="admin-sidebar" aria-label="Admin navigation">
-        <Link className="admin-brand" href="/" aria-label="Reenz Organic home">
+    <main className="grid min-h-screen grid-cols-1 bg-reenz-cream font-sans text-reenz-ink [--border:var(--color-reenz-border)] [--input:var(--color-reenz-border)] [--primary:var(--color-reenz-green)] [--primary-foreground:var(--color-reenz-paper)] [--ring:var(--color-reenz-leaf)] min-[761px]:grid-cols-[clamp(190px,13vw,240px)_minmax(0,1fr)]">
+      <aside className="sticky top-0 flex h-screen min-h-[620px] flex-col gap-8 bg-reenz-green px-3 py-3 text-reenz-paper max-[760px]:relative max-[760px]:h-auto max-[760px]:min-h-0 max-[760px]:gap-4 max-[760px]:px-4 max-[760px]:pt-4" aria-label="Admin navigation">
+        <Link className="flex min-h-[60px] w-fit items-center px-0.5 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-reenz-gold" href="/" aria-label="Reenz Organic home">
           <Image
             src={resolveStoreImage("/assets/images/logo.png")}
             alt="Reenz Organic"
             width={137}
             height={55}
+            className="h-auto w-[130px] object-contain"
             priority
           />
         </Link>
-        <div className="admin-sidebar-navigation">
-          <p className="admin-sidebar-label">Workspace</p>
-          <nav className="admin-sidebar-links" aria-label="Dashboard sections">
+        <div className="grid gap-3 max-[760px]:gap-0">
+          <p className="m-0 text-[0.65rem] font-bold uppercase tracking-[0.16em] text-reenz-paper/55 max-[760px]:hidden">Workspace</p>
+          <nav className="grid gap-1 max-[760px]:flex max-[760px]:gap-1.5 max-[760px]:overflow-x-auto max-[760px]:pb-3" aria-label="Dashboard sections">
             <Link
-              className={`admin-sidebar-link ${section === "overview" ? "is-active" : ""}`}
+              className={`flex min-h-11 shrink-0 items-center gap-3 rounded-md border px-3 text-sm font-medium text-reenz-paper/75 no-underline transition-colors hover:bg-white/10 hover:text-reenz-paper focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-reenz-gold max-[760px]:min-h-10 max-[760px]:px-2.5 max-[760px]:text-xs ${section === "overview" ? "border-reenz-gold/20 bg-white/10 text-reenz-paper shadow-[inset_3px_0_#d4a359]" : "border-transparent"}`}
               href="/admin"
               aria-current={section === "overview" ? "page" : undefined}
             >
-              <LayoutDashboard aria-hidden="true" />
+              <LayoutDashboard aria-hidden="true" className={`size-4 shrink-0 ${section === "overview" ? "text-reenz-gold" : "text-reenz-paper/70"}`} />
               Overview
             </Link>
             <Link
-              className={`admin-sidebar-link ${section === "products" ? "is-active" : ""}`}
+              className={`flex min-h-11 shrink-0 items-center gap-3 rounded-md border px-3 text-sm font-medium text-reenz-paper/75 no-underline transition-colors hover:bg-white/10 hover:text-reenz-paper focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-reenz-gold max-[760px]:min-h-10 max-[760px]:px-2.5 max-[760px]:text-xs ${section === "products" ? "border-reenz-gold/20 bg-white/10 text-reenz-paper shadow-[inset_3px_0_#d4a359]" : "border-transparent"}`}
               href="/admin/products"
               aria-current={section === "products" ? "page" : undefined}
             >
-              <Package aria-hidden="true" />
+              <Package aria-hidden="true" className={`size-4 shrink-0 ${section === "products" ? "text-reenz-gold" : "text-reenz-paper/70"}`} />
               Products
             </Link>
             <Link
-              className={`admin-sidebar-link ${section === "orders" ? "is-active" : ""}`}
+              className={`flex min-h-11 shrink-0 items-center gap-3 rounded-md border px-3 text-sm font-medium text-reenz-paper/75 no-underline transition-colors hover:bg-white/10 hover:text-reenz-paper focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-reenz-gold max-[760px]:min-h-10 max-[760px]:px-2.5 max-[760px]:text-xs ${section === "orders" ? "border-reenz-gold/20 bg-white/10 text-reenz-paper shadow-[inset_3px_0_#d4a359]" : "border-transparent"}`}
               href="/admin/orders"
               aria-current={section === "orders" ? "page" : undefined}
             >
-              <ShoppingBag aria-hidden="true" />
+              <ShoppingBag aria-hidden="true" className={`size-4 shrink-0 ${section === "orders" ? "text-reenz-gold" : "text-reenz-paper/70"}`} />
               Orders
             </Link>
           </nav>
         </div>
-        <div className="admin-sidebar-footer">
-          <span>REENZ ORGANIC</span>
-          <Link href="/" target="_blank" rel="noreferrer">
+        <div className="mt-auto grid gap-3 border-t border-reenz-paper/15 pt-5 max-[760px]:hidden">
+          <span className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-reenz-paper/55">Reenz Organic</span>
+          <Link className="inline-flex items-center gap-1.5 text-sm font-semibold text-reenz-gold no-underline hover:text-reenz-paper focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-reenz-gold" href="/" target="_blank" rel="noreferrer">
             View storefront
-            <ArrowUpRight aria-hidden="true" />
+            <ArrowUpRight aria-hidden="true" className="size-4" />
           </Link>
         </div>
       </aside>
-      <div className="admin-workspace">
-      <header className="admin-header">
-        <p className="admin-breadcrumb">
-          Store management <span>/</span> <strong>{section.charAt(0).toUpperCase() + section.slice(1)}</strong>
+      <div className="min-h-screen min-w-0 bg-reenz-cream">
+      <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-4 border-b border-reenz-border bg-reenz-paper/95 px-[clamp(1rem,2.8vw,2.75rem)] backdrop-blur-md max-[760px]:relative max-[760px]:min-h-[60px] max-[760px]:px-4 max-[520px]:flex-wrap max-[520px]:py-3">
+        <p className="m-0 text-xs text-reenz-muted max-[420px]:text-[0.68rem]">
+          Store management <span className="px-1.5 text-reenz-muted/60">/</span> <strong className="font-semibold text-reenz-ink">{section.charAt(0).toUpperCase() + section.slice(1)}</strong>
         </p>
-        <div className="admin-header-actions">
-          <Link className="admin-header-store-link" href="/" target="_blank" rel="noreferrer">
-            View store <ArrowUpRight aria-hidden="true" />
+        <div className="flex items-center gap-4 max-[420px]:gap-2">
+          <Link className="inline-flex items-center gap-1.5 text-sm font-semibold text-reenz-green no-underline hover:text-reenz-leaf focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-reenz-leaf max-[420px]:text-xs" href="/" target="_blank" rel="noreferrer">
+            View store <ArrowUpRight aria-hidden="true" className="size-4" />
           </Link>
           <Button variant="outline" size="sm" onClick={signOut}>
             Sign out
@@ -842,18 +844,18 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
         </div>
       </header>
 
-      <section className="admin-main" id={section}>
-        <div className="admin-topline">
+      <section className="mx-auto w-full max-w-[1480px] px-[clamp(1.25rem,3.2vw,3.5rem)] py-[clamp(2rem,3.2vw,3.5rem)] pb-16 text-reenz-ink max-[980px]:px-6 max-[760px]:px-4 max-[760px]:py-7 max-[760px]:pb-12" id={section}>
+        <div className="mb-7 flex items-end justify-between gap-6 max-[760px]:items-start max-[760px]:flex-col">
           <div>
-            <p className="admin-eyebrow">Your organic storefront</p>
-            <h1>
+            <p className="m-0 text-sm font-semibold text-reenz-leaf">Your organic storefront</p>
+            <h1 className="mt-2 mb-0 font-heading text-[clamp(2.15rem,3.4vw,3rem)] font-medium leading-tight tracking-[-0.035em] text-reenz-ink">
               {section === "overview"
                 ? "Store overview"
                 : section === "products"
                   ? "Products"
                   : "Orders"}
             </h1>
-            <p className="admin-subtitle">
+            <p className="mt-2 mb-0 max-w-xl text-sm leading-6 text-reenz-muted">
               {section === "overview"
                 ? "A clear view of your catalog and order email setup."
                 : section === "products"
@@ -862,7 +864,7 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
             </p>
           </div>
           {section !== "orders" && (
-            <Button className="admin-add-product" onClick={openCreateDialog}>
+            <Button className="h-11 gap-2 px-4 shadow-md shadow-reenz-green/10 max-[760px]:w-full" onClick={openCreateDialog}>
               <Package aria-hidden="true" />
               Add product
             </Button>
@@ -870,7 +872,7 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
         </div>
 
         {error && (
-          <div className="admin-alert mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          <div className="mb-5 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 max-[760px]:items-start max-[760px]:flex-col" role="alert">
             <span>{error}</span>
             <Button variant="outline" size="sm" onClick={() => void retryLoading()} disabled={loading}>
               {loading ? "Retrying…" : "Try again"}
@@ -879,57 +881,57 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
         )}
         {section === "overview" ? (
           <>
-            <div className="admin-metrics admin-metrics--overview">
-              <div className="admin-metric">
-                <span className="admin-metric-icon admin-metric-icon--forest"><Package aria-hidden="true" /></span>
-                <span className="admin-metric-copy"><strong>{dataReady ? products.length : "—"}</strong><span>Products</span></span>
-                <span className="admin-metric-caption">CATALOG</span>
+            <div className="my-8 grid grid-cols-2 gap-3 min-[981px]:grid-cols-4">
+              <div className="grid min-h-[88px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-reenz-border bg-reenz-paper p-4 shadow-sm max-[760px]:min-h-[78px] max-[760px]:grid-cols-[38px_minmax(0,1fr)] max-[760px]:gap-2.5 max-[760px]:p-3">
+                <span className="grid size-11 place-items-center rounded-lg bg-reenz-sage text-reenz-green max-[760px]:size-[38px]"><Package aria-hidden="true" className="size-5" /></span>
+                <span className="grid gap-1"><strong className="text-2xl leading-none text-reenz-ink">{dataReady ? products.length : "—"}</strong><span className="text-xs text-reenz-muted">Products</span></span>
+                <span className="text-[0.65rem] font-semibold tracking-wide text-reenz-muted max-[760px]:hidden">Catalog</span>
               </div>
-              <div className="admin-metric">
-                <span className="admin-metric-icon admin-metric-icon--leaf"><CheckCircle2 aria-hidden="true" /></span>
-                <span className="admin-metric-copy"><strong>{dataReady ? publishedCount : "—"}</strong><span>Published</span></span>
-                <span className="admin-metric-caption">LIVE</span>
+              <div className="grid min-h-[88px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-reenz-border bg-reenz-paper p-4 shadow-sm max-[760px]:min-h-[78px] max-[760px]:grid-cols-[38px_minmax(0,1fr)] max-[760px]:gap-2.5 max-[760px]:p-3">
+                <span className="grid size-11 place-items-center rounded-lg bg-reenz-sage/70 text-reenz-leaf max-[760px]:size-[38px]"><CheckCircle2 aria-hidden="true" className="size-5" /></span>
+                <span className="grid gap-1"><strong className="text-2xl leading-none text-reenz-ink">{dataReady ? publishedCount : "—"}</strong><span className="text-xs text-reenz-muted">Published</span></span>
+                <span className="text-[0.65rem] font-semibold tracking-wide text-reenz-muted max-[760px]:hidden">Live</span>
               </div>
-              <div className="admin-metric">
-                <span className="admin-metric-icon admin-metric-icon--gold"><Archive aria-hidden="true" /></span>
-                <span className="admin-metric-copy"><strong>{dataReady ? draftCount : "—"}</strong><span>Unpublished</span></span>
-                <span className="admin-metric-caption">DRAFTS</span>
+              <div className="grid min-h-[88px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-reenz-border bg-reenz-paper p-4 shadow-sm max-[760px]:min-h-[78px] max-[760px]:grid-cols-[38px_minmax(0,1fr)] max-[760px]:gap-2.5 max-[760px]:p-3">
+                <span className="grid size-11 place-items-center rounded-lg bg-reenz-gold/20 text-[#80602d] max-[760px]:size-[38px]"><Archive aria-hidden="true" className="size-5" /></span>
+                <span className="grid gap-1"><strong className="text-2xl leading-none text-reenz-ink">{dataReady ? draftCount : "—"}</strong><span className="text-xs text-reenz-muted">Unpublished</span></span>
+                <span className="text-[0.65rem] font-semibold tracking-wide text-reenz-muted max-[760px]:hidden">Drafts</span>
               </div>
-              <div className="admin-metric">
-                <span className="admin-metric-icon admin-metric-icon--forest"><Package aria-hidden="true" /></span>
-                <span className="admin-metric-copy"><strong>{dataReady ? products.reduce((total, product) => total + product.variants.length, 0) : "—"}</strong><span>Options</span></span>
-                <span className="admin-metric-caption">VARIANTS</span>
+              <div className="grid min-h-[88px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-reenz-border bg-reenz-paper p-4 shadow-sm max-[760px]:min-h-[78px] max-[760px]:grid-cols-[38px_minmax(0,1fr)] max-[760px]:gap-2.5 max-[760px]:p-3">
+                <span className="grid size-11 place-items-center rounded-lg bg-reenz-sage text-reenz-green max-[760px]:size-[38px]"><Package aria-hidden="true" className="size-5" /></span>
+                <span className="grid gap-1"><strong className="text-2xl leading-none text-reenz-ink">{dataReady ? products.reduce((total, product) => total + product.variants.length, 0) : "—"}</strong><span className="text-xs text-reenz-muted">Options</span></span>
+                <span className="text-[0.65rem] font-semibold tracking-wide text-reenz-muted max-[760px]:hidden">Variants</span>
               </div>
             </div>
 
-            <div className="admin-overview-grid">
-              <Card className="admin-overview-card">
+            <div className="grid grid-cols-1 items-start gap-5 min-[981px]:grid-cols-2">
+              <Card className="min-w-0 rounded-xl border-reenz-border bg-reenz-paper p-5 shadow-sm max-[760px]:p-4">
                 <CardContent className="p-0">
-                  <div className="admin-overview-card-heading">
-                    <div><p className="admin-eyebrow">Checkout</p><h2>Order emails</h2></div>
+                  <div className="flex items-end justify-between gap-3 border-b border-reenz-border pb-4">
+                    <div className="flex min-w-0 flex-col gap-1"><p className="m-0 text-xs font-semibold text-reenz-leaf">Checkout</p><h2 className="m-0 font-sans text-base font-bold text-reenz-ink">Order emails</h2></div>
                   </div>
-                  <p className="admin-overview-empty">
+                  <p className="m-0 pt-5 text-sm leading-relaxed text-reenz-muted">
                     New checkout details are emailed to the configured company inbox. Customer email is
                     the reply-to address; manage saved orders in the Orders section.
                   </p>
                 </CardContent>
               </Card>
 
-              <Card className="admin-overview-card">
+              <Card className="min-w-0 rounded-xl border-reenz-border bg-reenz-paper p-5 shadow-sm max-[760px]:p-4">
                 <CardContent className="p-0">
-                  <div className="admin-overview-card-heading">
-                    <div><p className="admin-eyebrow">Catalog health</p><h2>Recent products</h2></div>
-                    <Link href="/admin/products">Manage products <ArrowUpRight aria-hidden="true" /></Link>
+                  <div className="flex items-end justify-between gap-3 border-b border-reenz-border pb-4">
+                    <div className="flex min-w-0 flex-col gap-1"><p className="m-0 text-xs font-semibold text-reenz-leaf">Catalog health</p><h2 className="m-0 font-sans text-base font-bold text-reenz-ink">Recent products</h2></div>
+                    <Link className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-reenz-green no-underline hover:text-reenz-leaf" href="/admin/products">Manage products <ArrowUpRight aria-hidden="true" className="size-3.5" /></Link>
                   </div>
                   {loading ? (
-                    <p className="admin-overview-empty">Loading products…</p>
+                    <p className="m-0 pt-5 text-sm leading-relaxed text-reenz-muted">Loading products…</p>
                   ) : !dataReady ? (
-                    <p className="admin-overview-empty">Product data is unavailable until the database connection is restored.</p>
+                    <p className="m-0 pt-5 text-sm leading-relaxed text-reenz-muted">Product data is unavailable until the database connection is restored.</p>
                   ) : products.length ? (
-                    <ul className="admin-overview-list admin-overview-products">
+                    <ul className="m-0 grid list-none p-0">
                       {products.slice(0, 5).map((product) => (
-                        <li key={product.id}>
-                          <div className="admin-overview-product-copy">
+                        <li className="flex min-w-0 items-center justify-between gap-3 border-b border-reenz-border/70 py-3 last:border-0 last:pb-0" key={product.id}>
+                          <div className="flex min-w-0 items-center gap-3">
                             {product.image ? (
                               <Image
                                 src={product.image}
@@ -938,11 +940,12 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                                 height={44}
                                 sizes="44px"
                                 unoptimized
+                                className="size-11 shrink-0 rounded-md border border-reenz-border object-cover"
                               />
-                            ) : <span className="admin-overview-product-placeholder" aria-hidden="true" />}
-                            <div>
-                              <strong>{product.name}</strong>
-                              <span>{productCategoryLabel(product.category)} · {product.variants.length} option{product.variants.length === 1 ? "" : "s"}</span>
+                            ) : <span className="size-11 shrink-0 rounded-md border border-reenz-border bg-reenz-cream" aria-hidden="true" />}
+                            <div className="grid min-w-0 gap-1">
+                              <strong className="truncate text-sm text-reenz-ink">{product.name}</strong>
+                              <span className="truncate text-xs text-reenz-muted">{productCategoryLabel(product.category)} · {product.variants.length} option{product.variants.length === 1 ? "" : "s"}</span>
                             </div>
                           </div>
                           <Badge variant={product.published ? "default" : "secondary"}>
@@ -952,45 +955,47 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                       ))}
                     </ul>
                   ) : (
-                    <p className="admin-overview-empty">Your catalog is empty. Add a product to get started.</p>
+                    <p className="m-0 pt-5 text-sm leading-relaxed text-reenz-muted">Your catalog is empty. Add a product to get started.</p>
                   )}
                 </CardContent>
               </Card>
             </div>
-            <p className="admin-file-note mt-4">
+            <p className="mt-4 text-xs leading-relaxed text-reenz-muted">
               Checkout uses cash on delivery, bank transfer, or card preference. Manage order status here and check email in the company webmail.
             </p>
           </>
         ) : section === "products" ? (
           <>
-            <div className="admin-metrics admin-metrics--three">
-              <div className="admin-metric">
-                <span className="admin-metric-icon admin-metric-icon--forest"><Package aria-hidden="true" /></span>
-                <span className="admin-metric-copy"><strong>{dataReady ? products.length : "—"}</strong><span>All products</span></span>
-                <span className="admin-metric-caption">CATALOG</span>
+            <div className="my-8 grid grid-cols-2 gap-3 min-[761px]:grid-cols-3">
+              <div className="grid min-h-[88px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-reenz-border bg-reenz-paper p-4 shadow-sm max-[760px]:min-h-[78px] max-[760px]:grid-cols-[38px_minmax(0,1fr)] max-[760px]:gap-2.5 max-[760px]:p-3">
+                <span className="grid size-11 place-items-center rounded-lg bg-reenz-sage text-reenz-green max-[760px]:size-[38px]"><Package aria-hidden="true" className="size-5" /></span>
+                <span className="grid gap-1"><strong className="text-2xl leading-none text-reenz-ink">{dataReady ? products.length : "—"}</strong><span className="text-xs text-reenz-muted">All products</span></span>
+                <span className="text-[0.65rem] font-semibold tracking-wide text-reenz-muted max-[760px]:hidden">Catalog</span>
               </div>
-              <div className="admin-metric">
-                <span className="admin-metric-icon admin-metric-icon--leaf"><CheckCircle2 aria-hidden="true" /></span>
-                <span className="admin-metric-copy"><strong>{dataReady ? publishedCount : "—"}</strong><span>Published</span></span>
-                <span className="admin-metric-caption">LIVE</span>
+              <div className="grid min-h-[88px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-reenz-border bg-reenz-paper p-4 shadow-sm max-[760px]:min-h-[78px] max-[760px]:grid-cols-[38px_minmax(0,1fr)] max-[760px]:gap-2.5 max-[760px]:p-3">
+                <span className="grid size-11 place-items-center rounded-lg bg-reenz-sage/70 text-reenz-leaf max-[760px]:size-[38px]"><CheckCircle2 aria-hidden="true" className="size-5" /></span>
+                <span className="grid gap-1"><strong className="text-2xl leading-none text-reenz-ink">{dataReady ? publishedCount : "—"}</strong><span className="text-xs text-reenz-muted">Published</span></span>
+                <span className="text-[0.65rem] font-semibold tracking-wide text-reenz-muted max-[760px]:hidden">Live</span>
               </div>
-              <div className="admin-metric">
-                <span className="admin-metric-icon admin-metric-icon--gold"><Archive aria-hidden="true" /></span>
-                <span className="admin-metric-copy"><strong>{dataReady ? draftCount : "—"}</strong><span>Unpublished</span></span>
-                <span className="admin-metric-caption">DRAFTS</span>
+              <div className="grid min-h-[88px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-reenz-border bg-reenz-paper p-4 shadow-sm max-[760px]:min-h-[78px] max-[760px]:grid-cols-[38px_minmax(0,1fr)] max-[760px]:gap-2.5 max-[760px]:p-3">
+                <span className="grid size-11 place-items-center rounded-lg bg-reenz-gold/20 text-[#80602d] max-[760px]:size-[38px]"><Archive aria-hidden="true" className="size-5" /></span>
+                <span className="grid gap-1"><strong className="text-2xl leading-none text-reenz-ink">{dataReady ? draftCount : "—"}</strong><span className="text-xs text-reenz-muted">Unpublished</span></span>
+                <span className="text-[0.65rem] font-semibold tracking-wide text-reenz-muted max-[760px]:hidden">Drafts</span>
               </div>
             </div>
 
-            <div className="admin-products">
-              <div className="admin-toolbar">
-                <div className="admin-toolbar-title">
-                  <h2>Product catalog</h2>
-                  <p>{dataReady ? `${visibleProducts.length} of ${products.length} products` : loading ? "Loading products…" : "Product data unavailable"}</p>
+            <Card className="overflow-hidden rounded-xl border-reenz-border bg-reenz-paper py-0 shadow-sm">
+              <CardContent className="p-0">
+              <div className="flex items-center justify-between gap-5 border-b border-reenz-border px-5 py-4 max-[980px]:items-start max-[980px]:flex-col max-[760px]:px-4">
+                <div className="min-w-0">
+                  <h2 className="m-0 font-sans text-base font-bold text-reenz-ink">Product catalog</h2>
+                  <p className="mt-1 mb-0 text-xs text-reenz-muted">{dataReady ? `${visibleProducts.length} of ${products.length} products` : loading ? "Loading products…" : "Product data unavailable"}</p>
                 </div>
-                <div className="admin-toolbar-controls">
-                  <div className="admin-search">
-                    <Search aria-hidden="true" />
+                <div className="flex w-full max-w-[520px] items-center gap-2.5 max-[760px]:flex-col">
+                  <div className="relative min-w-0 flex-1 max-[760px]:w-full">
+                    <Search aria-hidden="true" className="absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-reenz-muted" />
                     <Input
+                      className="h-10 border-reenz-border bg-reenz-paper pl-10"
                       type="search"
                       placeholder="Search name or category"
                       aria-label="Search products"
@@ -999,7 +1004,7 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                     />
                   </div>
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="admin-status-filter" aria-label="Filter products by status">
+                    <SelectTrigger className="h-10 w-full border-reenz-border bg-reenz-paper sm:w-40" aria-label="Filter products by status">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -1011,29 +1016,27 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                 </div>
               </div>
 
-              <Card className="admin-table-wrap admin-products-table">
-                <CardContent className="p-0">
-                  <Table>
+                  <Table className="min-w-[900px]">
                     <TableHeader>
-                      <TableRow>
-                        <TableHead>Product</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead>Price range</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
+                      <TableRow className="border-b border-reenz-border bg-reenz-sage/70 hover:bg-reenz-sage/70">
+                        <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Product</TableHead>
+                        <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Category</TableHead>
+                        <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Price range</TableHead>
+                        <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Status</TableHead>
+                        <TableHead className="h-12 px-4 text-right text-xs font-semibold tracking-wide text-reenz-muted">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {loading ? (
-                        <TableRow><TableCell colSpan={5} className="py-12 text-center text-muted-foreground">Loading products…</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={5} className="px-4 py-12 text-center text-sm text-reenz-muted">Loading products…</TableCell></TableRow>
                       ) : visibleProducts.length ? (
                         visibleProducts.map((product) => (
-                          <TableRow key={product.id}>
-                            <TableCell>
+                          <TableRow className="border-b border-reenz-border/70 hover:bg-reenz-cream/70" key={product.id}>
+                            <TableCell className="px-4 py-3 text-sm text-reenz-ink">
                               <div className="flex items-center gap-3">
                                 {product.image ? (
                                   <Image
-                                    className="admin-product-image"
+                                    className="size-12 shrink-0 rounded-lg border border-reenz-border object-cover"
                                     src={product.image}
                                     alt=""
                                     width={52}
@@ -1041,20 +1044,24 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                                     sizes="52px"
                                     unoptimized
                                   />
-                                ) : <div className="admin-product-image" aria-hidden="true" />}
-                                <div className="admin-product-name">
-                                  <strong>{product.name}</strong>
-                                  <span>{product.variants.length} option{product.variants.length === 1 ? "" : "s"}</span>
+                                ) : <div className="size-12 shrink-0 rounded-lg border border-reenz-border bg-reenz-cream" aria-hidden="true" />}
+                                <div className="grid min-w-0 gap-1">
+                                  <strong className="max-w-72 truncate text-sm font-semibold text-reenz-ink">{product.name}</strong>
+                                  <span className="text-xs text-reenz-muted">{product.variants.length} option{product.variants.length === 1 ? "" : "s"}</span>
                                 </div>
                               </div>
                             </TableCell>
-                            <TableCell>{productCategoryLabel(product.category)}</TableCell>
-                            <TableCell>{formatPriceRange(product)}</TableCell>
-                            <TableCell><Badge variant={product.published ? "default" : "secondary"}>{product.published ? "Published" : "Unpublished"}</Badge></TableCell>
-                            <TableCell>
-                              <div className="admin-row-actions">
-                                <Button variant="outline" size="sm" onClick={() => openEditDialog(product)}>Edit</Button>
-                                <Button variant="outline" size="sm" onClick={() => void togglePublished(product)}>
+                            <TableCell className="px-4 py-3 text-sm text-reenz-muted">{productCategoryLabel(product.category)}</TableCell>
+                            <TableCell className="whitespace-nowrap px-4 py-3 text-sm font-medium text-reenz-ink">{formatPriceRange(product)}</TableCell>
+                            <TableCell className="px-4 py-3">
+                              <Badge className={product.published ? "bg-reenz-green text-reenz-paper" : "bg-reenz-sage text-reenz-green"} variant={product.published ? "default" : "secondary"}>
+                                {product.published ? "Published" : "Unpublished"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="px-4 py-3">
+                              <div className="flex items-center justify-end gap-2 whitespace-nowrap">
+                                <Button className="border-reenz-border text-reenz-green hover:bg-reenz-sage" variant="outline" size="sm" onClick={() => openEditDialog(product)}>Edit</Button>
+                                <Button className="border-reenz-border text-reenz-green hover:bg-reenz-sage" variant="outline" size="sm" onClick={() => void togglePublished(product)}>
                                   {product.published ? "Unpublish" : "Publish"}
                                 </Button>
                                 <Button variant="destructive" size="sm" onClick={() => setDeletingProduct(product)}>Remove</Button>
@@ -1064,7 +1071,7 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                         ))
                       ) : (
                         <TableRow>
-                          <TableCell colSpan={5} className="py-12 text-center text-muted-foreground">
+                          <TableCell colSpan={5} className="px-4 py-14 text-center text-sm text-reenz-muted">
                             {!dataReady
                               ? "Product data could not be loaded. Check the database connection and try again."
                               : products.length
@@ -1075,17 +1082,17 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                       )}
                     </TableBody>
                   </Table>
-                </CardContent>
-              </Card>
-            </div>
+              </CardContent>
+            </Card>
           </>
         ) : (
           <>
-            <div className="admin-products admin-orders-page">
-              <div className="admin-toolbar">
-                <div className="admin-toolbar-title">
-                  <h2>Customer orders</h2>
-                  <p>
+            <Card className="overflow-hidden rounded-xl border-reenz-border bg-reenz-paper py-0 shadow-sm">
+              <CardContent className="p-0">
+              <div className="flex items-center justify-between gap-5 border-b border-reenz-border px-5 py-4 max-[980px]:items-start max-[980px]:flex-col max-[760px]:px-4">
+                <div className="min-w-0">
+                  <h2 className="m-0 font-sans text-base font-bold text-reenz-ink">Customer orders</h2>
+                  <p className="mt-1 mb-0 text-xs text-reenz-muted">
                     {dataReady
                       ? `Showing ${visibleOrders.length} of ${orders.length} orders`
                       : loading
@@ -1093,10 +1100,11 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                         : "Order data unavailable"}
                   </p>
                 </div>
-                <div className="admin-toolbar-controls">
-                  <div className="admin-search">
-                    <Search aria-hidden="true" />
+                <div className="flex w-full max-w-[520px] items-center gap-2.5 max-[760px]:flex-col">
+                  <div className="relative min-w-0 flex-1 max-[760px]:w-full">
+                    <Search aria-hidden="true" className="absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-reenz-muted" />
                     <Input
+                        className="h-10 border-reenz-border bg-reenz-paper pl-10"
                       type="search"
                       placeholder="Search order or customer"
                       aria-label="Search orders"
@@ -1105,7 +1113,7 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                     />
                   </div>
                   <Select value={orderStatusFilter} onValueChange={setOrderStatusFilter}>
-                    <SelectTrigger className="admin-status-filter" aria-label="Filter orders by status">
+                    <SelectTrigger className="h-10 w-full border-reenz-border bg-reenz-paper sm:w-40" aria-label="Filter orders by status">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -1120,64 +1128,62 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                 </div>
               </div>
 
-              <Card className="admin-table-wrap admin-orders-table">
-                <CardContent className="p-0">
-                  <Table>
+                  <Table className="min-w-[1080px]">
                     <TableHeader>
-                      <TableRow>
-                        <TableHead>Order</TableHead>
-                        <TableHead>Customer</TableHead>
-                        <TableHead>Items and delivery</TableHead>
-                        <TableHead>Payment</TableHead>
-                        <TableHead>Total</TableHead>
-                        <TableHead>Status</TableHead>
+                      <TableRow className="border-b border-reenz-border bg-reenz-sage/70 hover:bg-reenz-sage/70">
+                        <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Order</TableHead>
+                        <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Customer</TableHead>
+                        <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Items and delivery</TableHead>
+                        <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Payment</TableHead>
+                        <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Total</TableHead>
+                        <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Status</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {loading ? (
-                        <TableRow>
-                          <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                        <TableRow className="border-b border-reenz-border/70">
+                          <TableCell colSpan={6} className="px-4 py-12 text-center text-sm text-reenz-muted">
                             Loading orders…
                           </TableCell>
                         </TableRow>
                       ) : visibleOrders.length ? (
                         visibleOrders.map((order) => (
-                          <TableRow key={order.id}>
-                            <TableCell>
-                              <div className="admin-order-customer">
-                                <strong>#{order.id.slice(0, 8)}</strong>
-                                <span>{formatOrderDate(order.createdAt)}</span>
+                          <TableRow className="border-b border-reenz-border/70 hover:bg-reenz-cream/70" key={order.id}>
+                            <TableCell className="px-4 py-3">
+                              <div className="grid min-w-32 gap-1">
+                                <strong className="font-mono text-xs font-semibold text-reenz-green">#{order.id.slice(0, 8)}</strong>
+                                <span className="text-xs text-reenz-muted">{formatOrderDate(order.createdAt)}</span>
                               </div>
                             </TableCell>
-                            <TableCell>
-                              <div className="admin-order-customer">
-                                <strong>{order.customerName}</strong>
-                                {order.phone && <span>{order.phone}</span>}
-                                <span>{order.email}</span>
+                            <TableCell className="px-4 py-3">
+                              <div className="grid min-w-48 gap-1">
+                                <strong className="max-w-56 truncate text-sm font-semibold text-reenz-ink">{order.customerName}</strong>
+                                {order.phone && <span className="text-xs text-reenz-muted">{order.phone}</span>}
+                                <span className="max-w-56 truncate text-xs text-reenz-muted">{order.email}</span>
                               </div>
                             </TableCell>
-                            <TableCell>
-                              <div className="admin-order-details">
-                                <ul>
+                            <TableCell className="whitespace-normal px-4 py-3">
+                              <div className="grid min-w-60 max-w-80 gap-2 text-sm leading-relaxed">
+                                <ul className="m-0 list-disc space-y-0.5 pl-4 text-reenz-ink">
                                   {order.items.map((item) => (
                                     <li key={`${order.id}-${item.variantId}`}>
                                       {item.name}{item.option ? ` · ${item.option}` : ""} × {item.quantity}
                                     </li>
                                   ))}
                                 </ul>
-                                <span>{order.address}</span>
+                                <span className="line-clamp-2 text-xs text-reenz-muted">{order.address}</span>
                               </div>
                             </TableCell>
-                            <TableCell>{paymentMethodLabels[order.paymentMethod]}</TableCell>
-                            <TableCell className="whitespace-nowrap">{formatPrice(order.totalCents)}</TableCell>
-                            <TableCell>
+                            <TableCell className="px-4 py-3 text-sm text-reenz-muted">{paymentMethodLabels[order.paymentMethod]}</TableCell>
+                            <TableCell className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-reenz-ink">{formatPrice(order.totalCents)}</TableCell>
+                            <TableCell className="px-4 py-3">
                               <Select
                                 value={order.status}
                                 onValueChange={(value) => {
                                   if (isOrderStatus(value)) void changeOrderStatus(order, value);
                                 }}
                               >
-                                <SelectTrigger className="w-36" aria-label={`Order ${order.id} status`}>
+                                <SelectTrigger className="w-36 border-reenz-border bg-reenz-paper" aria-label={`Order ${order.id} status`}>
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -1193,7 +1199,7 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                         ))
                       ) : (
                         <TableRow>
-                          <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                          <TableCell colSpan={6} className="px-4 py-14 text-center text-sm text-reenz-muted">
                             {!dataReady
                               ? "Order data could not be loaded. Check the database connection and try again."
                               : orders.length
@@ -1204,10 +1210,9 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                       )}
                     </TableBody>
                   </Table>
-                </CardContent>
-              </Card>
-            </div>
-            <p className="admin-file-note mt-4">
+              </CardContent>
+            </Card>
+            <p className="mt-4 text-xs leading-relaxed text-reenz-muted">
               Customer emails are sent when an order status changes. Card selection is recorded only; no online charge is processed.
             </p>
           </>
@@ -1222,7 +1227,7 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
           }
         }}
       >
-        <DialogContent className="admin-dialog-content sm:max-w-2xl">
+        <DialogContent className="max-h-[min(90vh,850px)] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{editingProduct ? "Edit product" : "Add a product"}</DialogTitle>
             <DialogDescription>

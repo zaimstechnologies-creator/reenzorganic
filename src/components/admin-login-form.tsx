@@ -45,19 +45,24 @@ export function AdminLoginForm() {
   }
 
   return (
-    <Card className="rounded-3xl border-reenz-border bg-reenz-paper p-1 shadow-[0_24px_60px_rgb(38_55_42/12%)]">
-      <CardHeader>
-        <CardTitle className="text-2xl">Administrator sign in</CardTitle>
-        <CardDescription>Use your configured administrator credentials to continue.</CardDescription>
+    <Card className="w-full rounded-2xl border-reenz-border bg-reenz-paper p-0 shadow-[0_24px_60px_rgb(38_55_42/10%)]">
+      <CardHeader className="gap-2 px-6 pt-6 pb-3">
+        <CardTitle className="text-2xl leading-tight font-medium tracking-tight text-reenz-ink">
+          Administrator sign in
+        </CardTitle>
+        <CardDescription className="text-sm leading-6 text-reenz-muted">
+          Use your configured administrator credentials to continue.
+        </CardDescription>
       </CardHeader>
-      <CardContent>
-        <form className="grid gap-4" onSubmit={submit}>
+      <CardContent className="px-6 pb-6">
+        <form className="grid gap-5" onSubmit={submit}>
           <div className="grid gap-2">
             <Label className="text-sm font-semibold text-reenz-green" htmlFor="admin-email">Email</Label>
             <Input
               id="admin-email"
               name="email"
               type="email"
+              className="h-11 rounded-lg border-reenz-border bg-white px-3 text-base focus-visible:border-reenz-leaf focus-visible:ring-reenz-leaf md:text-sm"
               autoComplete="username"
               required
               maxLength={254}
@@ -69,6 +74,7 @@ export function AdminLoginForm() {
               id="admin-password"
               name="password"
               type="password"
+              className="h-11 rounded-lg border-reenz-border bg-white px-3 text-base focus-visible:border-reenz-leaf focus-visible:ring-reenz-leaf md:text-sm"
               autoComplete="current-password"
               required
               maxLength={1024}
@@ -76,12 +82,12 @@ export function AdminLoginForm() {
           </div>
           <Button
             type="submit"
-            className="w-full bg-reenz-green text-white hover:bg-reenz-forest focus-visible:ring-reenz-leaf"
+            className="h-11 w-full rounded-lg bg-reenz-green font-semibold text-reenz-paper hover:bg-reenz-forest focus-visible:ring-reenz-leaf"
             disabled={pending}
           >
             {pending ? "Signing in…" : "Sign in"}
           </Button>
-          <Link className="admin-muted text-center no-underline hover:underline" href="/">
+          <Link className="text-center text-sm text-reenz-muted no-underline hover:text-reenz-green hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-reenz-leaf" href="/">
             Return to the storefront
           </Link>
         </form>
