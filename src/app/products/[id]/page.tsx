@@ -1,9 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { ProductGrid, StorefrontShell } from "@/components/storefront";
+import { ProductImageGallery } from "@/components/product-image-gallery";
 import { ProductPurchaseControls } from "@/components/product-purchase-controls";
 import { getProducts } from "@/lib/database";
 import { getProductVideoSource } from "@/lib/product-video";
@@ -93,26 +93,19 @@ export default async function ProductDetailPage({
           </nav>
 
           <section className="grid gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(360px,0.92fr)] lg:items-stretch lg:gap-12">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-reenz-border bg-reenz-sage shadow-sm lg:aspect-auto">
-              {product.image ? (
-                <Image
-                  src={product.image}
-                  alt={product.alt}
-                  fill
-                  priority
-                  sizes="(max-width: 1023px) 100vw, 58vw"
-                  quality={90}
-                  className="object-cover"
-                />
-              ) : (
-                <div className="grid size-full place-items-center bg-reenz-sage px-6 text-center">
-                  <span className="font-heading text-2xl text-reenz-green">Reenz Organic</span>
-                </div>
-              )}
-              <span className="absolute bottom-4 left-4 rounded-full bg-reenz-paper/95 px-4 py-2 text-xs font-semibold text-reenz-green shadow-sm">
-                {productCategoryLabel(product.category)}
-              </span>
-            </div>
+            <ProductImageGallery
+              images={[
+                ...(product.image
+                  ? [{ id: `${product.id}-primary`, src: product.image, alt: product.alt }]
+                  : []),
+                ...product.galleryImages.map((image, index) => ({
+                  ...image,
+                  alt: `${title} product photo ${index + (product.image ? 2 : 1)}`,
+                })),
+              ]}
+              productName={title}
+              categoryLabel={productCategoryLabel(product.category)}
+            />
 
             <div className="grid content-start gap-5 lg:py-3">
               <div>

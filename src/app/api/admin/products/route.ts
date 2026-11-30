@@ -39,7 +39,13 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(
-      { product: await createProduct(result.product, result.imageChange) },
+      {
+        product: await createProduct(
+          result.product,
+          result.imageChange,
+          result.galleryChange,
+        ),
+      },
       { status: 201 },
     );
   } catch (error) {

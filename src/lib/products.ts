@@ -19,6 +19,7 @@ export type Product = {
   category: ProductCategory;
   description: string;
   image: string;
+  galleryImages: ProductGalleryImage[];
   videoUrl?: string;
   alt: string;
   variants: ProductVariant[];
@@ -27,7 +28,15 @@ export type Product = {
   updatedAt: string;
 };
 
-export type ProductInput = Omit<Product, "id" | "image" | "updatedAt" | "homepageFeatured">;
+export type ProductGalleryImage = {
+  id: string;
+  src: string;
+};
+
+export type ProductInput = Omit<
+  Product,
+  "id" | "image" | "galleryImages" | "updatedAt" | "homepageFeatured"
+>;
 
 export type ProductImageChange =
   | { type: "keep" }
@@ -40,6 +49,14 @@ export type StoredProductImage = {
   published: boolean;
   version: number;
 };
+
+export type ProductGalleryImageChange = {
+  additions: Array<Pick<StoredProductImage, "bytes" | "contentType">>;
+  removeIds: string[];
+};
+
+export const maxProductGalleryImages = 4;
+export const maxGalleryImageBytes = 1536 * 1024;
 
 export const productCategoryLabel = (category: ProductCategory) =>
   productCategories.find((item) => item.value === category)?.label ?? "Products";

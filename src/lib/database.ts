@@ -8,8 +8,10 @@ import {
   type UpdateFilter,
 } from "mongodb";
 import {
+  maxProductGalleryImages,
   productCategories,
   type Product,
+  type ProductGalleryImageChange,
   type ProductImageChange,
   type ProductInput,
   type ProductVariant,
@@ -33,6 +35,12 @@ type ProductDocument = Document & {
   imageData?: Binary;
   imageContentType?: "image/jpeg" | "image/png" | "image/webp";
   imageUpdatedAt?: Date;
+  galleryImages?: {
+    id: string;
+    imageData: Binary;
+    imageContentType: "image/jpeg" | "image/png" | "image/webp";
+    imageUpdatedAt: Date;
+  }[];
   alt: string;
   variants: unknown;
   published: boolean;
@@ -160,6 +168,19 @@ function readProduct(row: ProductDocument): Product {
     row.imageContentType && row.imageUpdatedAt instanceof Date
       ? `/api/products/${encodeURIComponent(row._id)}/image/${row.imageUpdatedAt.getTime()}`
       : "";
+  const galleryImages = (row.galleryImages ?? []).map((galleryImage) => {
+    if (
+      typeof galleryImage.id !== "string" ||
+      !galleryImage.imageContentType ||
+      !(galleryImage.imageUpdatedAt instanceof Date)
+    ) {
+      throw new Error("The product database contains an invalid gallery image.");
+    }
+    return {
+      id: galleryImage.id,
+      src: `/api/products/${encodeURIComponent(row._id)}/gallery/${encodeURIComponent(galleryImage.id)}?v=${galleryImage.imageUpdatedAt.getTime()}`,
+    };
+  });
   return {
     id: row._id,
     name: row.name,
@@ -167,6 +188,7 @@ function readProduct(row: ProductDocument): Product {
     description: row.description,
     videoUrl: typeof row.videoUrl === "string" ? row.videoUrl : "",
     image,
+    galleryImages,
     alt: row.alt,
     variants: readVariants(row.variants),
     published: row.published === true,
@@ -247,7 +269,7 @@ export async function getProducts(publishedOnly = true): Promise<Product[]> {
   const filter: Filter<ProductDocument> = publishedOnly ? { published: true } : {};
   const rows = await db
     .collection<ProductDocument>("products")
-    .find(filter, { projection: { imageData: 0 } })
+    .find(filter, { projection: { imageData: 0, "galleryImages.imageData": 0 } })
     .sort({ createdAt: -1, name: 1 })
     .toArray();
   return rows.map(readProduct);
@@ -258,7 +280,7 @@ export async function getHomepageProducts(): Promise<Product[]> {
   const db = await getDatabase();
   const rows = await db
     .collection<ProductDocument>("products")
-    .find({ published: true }, { projection: { imageData: 0 } })
+    .find({ published: true }, { projection: { imageData: 0, "galleryImages.imageData": 0 } })
     .sort({ homepageFeatured: -1, updatedAt: -1, name: 1 })
     .limit(4)
     .toArray();
@@ -288,7 +310,7 @@ export async function setHomepageFeatured(
       );
       const current = await products.findOne(
         { _id: id },
-        { session, projection: { imageData: 0 } },
+        { session, projection: { imageData: 0, "galleryImages.imageData": 0 } },
       );
       if (!current) {
         outcome = { reason: "not-found" };
@@ -315,7 +337,7 @@ export async function setHomepageFeatured(
       await products.updateOne({ _id: id }, update, { session });
       const updated = await products.findOne(
         { _id: id },
-        { session, projection: { imageData: 0 } },
+        { session, projection: { imageData: 0, "galleryImages.imageData": 0 } },
       );
       if (!updated) {
         throw new Error("The updated homepage product could not be loaded.");
@@ -331,6 +353,7 @@ export async function setHomepageFeatured(
 export async function createProduct(
   product: ProductInput,
   imageChange: ProductImageChange,
+  galleryChange: ProductGalleryImageChange,
 ): Promise<Product> {
   await ensureSchema();
   const db = await getDatabase();
@@ -346,6 +369,12 @@ export async function createProduct(
     variants: product.variants,
     published: product.published,
     homepageFeatured: false,
+    galleryImages: galleryChange.additions.map((image) => ({
+      id: randomUUID(),
+      imageData: new Binary(Buffer.from(image.bytes)),
+      imageContentType: image.contentType,
+      imageUpdatedAt: now,
+    })),
     createdAt: now,
     updatedAt: now,
   };
@@ -362,6 +391,7 @@ export async function updateProduct(
   id: string,
   product: ProductInput,
   imageChange: ProductImageChange,
+  galleryChange: ProductGalleryImageChange,
 ): Promise<Product | null> {
   await ensureSchema();
   const db = await getDatabase();
@@ -389,11 +419,39 @@ export async function updateProduct(
     update.$unset = { imageData: "", imageContentType: "", imageUpdatedAt: "" };
   }
 
+  if (galleryChange.additions.length || galleryChange.removeIds.length) {
+    const existing = await products.findOne(
+      { _id: id },
+      { projection: { galleryImages: 1 } },
+    );
+    if (!existing) {
+      return null;
+    }
+    const retainedGallery = (existing.galleryImages ?? []).filter(
+      (image) => !galleryChange.removeIds.includes(image.id),
+    );
+    if (retainedGallery.length + galleryChange.additions.length > maxProductGalleryImages) {
+      throw new ProductGalleryLimitError();
+    }
+    setFields.galleryImages = [
+      ...retainedGallery,
+      ...galleryChange.additions.map((image) => ({
+        id: randomUUID(),
+        imageData: new Binary(Buffer.from(image.bytes)),
+        imageContentType: image.contentType,
+        imageUpdatedAt: new Date(),
+      })),
+    ];
+  }
+
   const result = await products.updateOne({ _id: id }, update);
   if (result.matchedCount === 0) {
     return null;
   }
-  const updated = await products.findOne({ _id: id }, { projection: { imageData: 0 } });
+  const updated = await products.findOne(
+    { _id: id },
+    { projection: { imageData: 0, "galleryImages.imageData": 0 } },
+  );
   return updated ? readProduct(updated) : null;
 }
 
@@ -433,6 +491,54 @@ export async function getProductImage(id: string): Promise<StoredProductImage | 
     contentType: row.imageContentType,
     published: row.published === true,
     version: row.imageUpdatedAt.getTime(),
+  };
+}
+
+export class ProductGalleryLimitError extends Error {
+  constructor() {
+    super("A product can have up to four additional photos.");
+    this.name = "ProductGalleryLimitError";
+  }
+}
+
+export async function getProductGalleryImage(
+  id: string,
+  imageId: string,
+): Promise<StoredProductImage | null> {
+  await ensureSchema();
+  const db = await getDatabase();
+  const row = await db.collection<ProductDocument>("products").findOne(
+    { _id: id, "galleryImages.id": imageId },
+    {
+      projection: {
+        _id: 1,
+        published: 1,
+        galleryImages: { $elemMatch: { id: imageId } },
+      },
+    },
+  );
+  const image = row?.galleryImages?.[0];
+  if (
+    !image?.imageData ||
+    !image.imageContentType ||
+    !(image.imageUpdatedAt instanceof Date)
+  ) {
+    return null;
+  }
+  const bytes =
+    image.imageData instanceof Binary
+      ? Buffer.from(image.imageData.value())
+      : Buffer.isBuffer(image.imageData)
+        ? image.imageData
+        : null;
+  if (!bytes) {
+    return null;
+  }
+  return {
+    bytes,
+    contentType: image.imageContentType,
+    published: row?.published === true,
+    version: image.imageUpdatedAt.getTime(),
   };
 }
 

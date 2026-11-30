@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   LayoutDashboard,
   Package,
+  Printer,
   Search,
   ShoppingBag,
   Sparkles,
@@ -46,6 +47,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
+  maxGalleryImageBytes,
+  maxProductGalleryImages,
   productCategories,
   productCategoryLabel,
   type Product,
@@ -125,6 +128,60 @@ function formatPrice(cents: number): string {
   }).format(cents / 100)}`;
 }
 
+function getProductPhotoSources(product: Product): string[] {
+  return [
+    ...(product.image ? [product.image] : []),
+    ...(product.galleryImages ?? []).map((image) => image.src),
+  ];
+}
+
+function getProductPhotoCount(product: Product): number {
+  return Number(Boolean(product.image)) + (product.galleryImages?.length ?? 0);
+}
+
+function getProductPhotoLabel(product: Product): string {
+  const count = getProductPhotoCount(product);
+  return `${count} photo${count === 1 ? "" : "s"}`;
+}
+
+function ProductPhotoStack({ product }: { product: Product }) {
+  const photos = getProductPhotoSources(product);
+  const visiblePhotos = photos.slice(0, 3);
+
+  return (
+    <div
+      className="flex shrink-0 items-center -space-x-2.5"
+      role="img"
+      aria-label={`${photos.length} product photo${photos.length === 1 ? "" : "s"}`}
+    >
+      {visiblePhotos.length ? (
+        visiblePhotos.map((src, index) => (
+          <span
+            className="relative size-10 overflow-hidden rounded-lg border-2 border-reenz-paper bg-reenz-cream"
+            key={`${src}:${index}`}
+          >
+            <Image
+              src={src}
+              alt=""
+              fill
+              sizes="40px"
+              unoptimized
+              className="object-cover"
+            />
+          </span>
+        ))
+      ) : (
+        <span className="size-10 rounded-lg border border-reenz-border bg-reenz-cream" aria-hidden="true" />
+      )}
+      {photos.length > visiblePhotos.length ? (
+        <span className="grid size-10 place-items-center rounded-lg border-2 border-reenz-paper bg-reenz-sage text-xs font-semibold text-reenz-green">
+          +{photos.length - visiblePhotos.length}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 function formatOrderDate(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
@@ -133,6 +190,102 @@ function formatOrderDate(value: string): string {
         dateStyle: "medium",
         timeStyle: "short",
       }).format(date);
+}
+
+function OrderReceipt({
+  order,
+  printTemplate = false,
+}: {
+  order: CustomerOrder;
+  printTemplate?: boolean;
+}) {
+  const mode = printTemplate ? "print" : "preview";
+
+  return (
+    <article className={`${printTemplate ? "admin-order-print-receipt" : "admin-order-receipt-preview"} mx-auto w-full max-w-4xl rounded-xl border border-reenz-border bg-reenz-paper p-5 text-reenz-ink shadow-sm sm:p-8`}>
+      <header className="flex flex-col gap-4 border-b border-reenz-border pb-5 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="mb-1 font-heading text-2xl text-reenz-green">Reenz Organic</p>
+          <p className="m-0 text-sm text-reenz-muted">Order receipt</p>
+        </div>
+        <dl className="grid gap-1 text-sm sm:text-right">
+          <div className="grid gap-1 sm:grid-cols-[auto_auto] sm:justify-end sm:gap-3">
+            <dt className="text-reenz-muted">Order number</dt>
+            <dd className="m-0 break-all font-mono text-xs font-semibold text-reenz-ink">#{order.id}</dd>
+          </div>
+          <div className="grid gap-1 sm:grid-cols-[auto_auto] sm:justify-end sm:gap-3">
+            <dt className="text-reenz-muted">Placed</dt>
+            <dd className="m-0 text-reenz-ink">{formatOrderDate(order.createdAt)}</dd>
+          </div>
+          <div className="grid gap-1 sm:grid-cols-[auto_auto] sm:justify-end sm:gap-3">
+            <dt className="text-reenz-muted">Status</dt>
+            <dd className="m-0 font-semibold text-reenz-green">{orderStatusLabels[order.status]}</dd>
+          </div>
+        </dl>
+      </header>
+
+      <div className="grid gap-5 border-b border-reenz-border py-5 sm:grid-cols-2">
+        <section aria-labelledby={`receipt-${mode}-customer-${order.id}`}>
+          <h4 id={`receipt-${mode}-customer-${order.id}`} className="mb-2 text-sm font-semibold text-reenz-ink">
+            Customer
+          </h4>
+          <p className="mb-1 text-sm font-semibold">{order.customerName}</p>
+          <p className="mb-1 break-all text-sm text-reenz-muted">{order.email || "Email not provided"}</p>
+          <p className="m-0 text-sm text-reenz-muted">{order.phone || "Phone not provided"}</p>
+        </section>
+        <section aria-labelledby={`receipt-${mode}-delivery-${order.id}`}>
+          <h4 id={`receipt-${mode}-delivery-${order.id}`} className="mb-2 text-sm font-semibold text-reenz-ink">
+            Delivery address
+          </h4>
+          <p className="m-0 whitespace-pre-line text-sm leading-6 text-reenz-muted">{order.address}</p>
+        </section>
+      </div>
+
+      <div className="overflow-x-auto py-5">
+        <table className="w-full min-w-[32rem] text-left text-sm">
+          <thead className="border-b border-reenz-border bg-reenz-sage/60 text-xs text-reenz-muted">
+            <tr>
+              <th className="px-3 py-2.5 font-semibold" scope="col">Item</th>
+              <th className="px-3 py-2.5 text-right font-semibold" scope="col">Qty</th>
+              <th className="px-3 py-2.5 text-right font-semibold" scope="col">Unit price</th>
+              <th className="px-3 py-2.5 text-right font-semibold" scope="col">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {order.items.map((item) => (
+              <tr className="border-b border-reenz-border/70 last:border-0" key={`${item.productId}-${item.variantId}`}>
+                <th className="px-3 py-3 text-left font-medium text-reenz-ink" scope="row">
+                  <span className="block">{item.name}</span>
+                  {item.option ? <span className="mt-0.5 block text-xs font-normal text-reenz-muted">{item.option}</span> : null}
+                </th>
+                <td className="px-3 py-3 text-right text-reenz-muted">{item.quantity}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-right text-reenz-muted">{formatPrice(item.unitPriceCents)}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-right font-medium text-reenz-ink">
+                  {formatPrice(item.unitPriceCents * item.quantity)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <footer className="grid gap-5 border-t border-reenz-border pt-5 sm:grid-cols-[1fr_auto] sm:items-end">
+        <div className="grid gap-3 text-sm">
+          <div>
+            <p className="mb-1 text-xs text-reenz-muted">Payment method</p>
+            <p className="m-0 font-medium text-reenz-ink">{paymentMethodLabels[order.paymentMethod]}</p>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-8 sm:justify-end">
+          <span className="text-sm font-semibold text-reenz-ink">Order total</span>
+          <strong className="font-heading text-2xl text-reenz-green">{formatPrice(order.totalCents)}</strong>
+        </div>
+      </footer>
+      <p className="mb-0 mt-6 border-t border-reenz-border pt-4 text-center text-xs text-reenz-muted">
+        Thank you for choosing Reenz Organic.
+      </p>
+    </article>
+  );
 }
 
 async function responseError(response: Response): Promise<string> {
@@ -187,11 +340,19 @@ function ProductEditor({
   product: Product | null;
   saving: boolean;
   onCancel: () => void;
-  onSave: (form: ProductForm, imageFile: File | null, removeImage: boolean) => Promise<void>;
+  onSave: (
+    form: ProductForm,
+    imageFile: File | null,
+    removeImage: boolean,
+    galleryFiles: File[],
+    removeGalleryImageIds: string[],
+  ) => Promise<void>;
 }) {
   const [form, setForm] = useState<ProductForm>(product ? formFromProduct(product) : blankForm);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
+  const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
+  const [removeGalleryImageIds, setRemoveGalleryImageIds] = useState<string[]>([]);
   const [generatingDescription, setGeneratingDescription] = useState(false);
   const [descriptionStatus, setDescriptionStatus] = useState("");
   const [descriptionMode, setDescriptionMode] = useState<"auto" | "generated" | "manual">(
@@ -280,8 +441,13 @@ function ProductEditor({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    await onSave(form, imageFile, removeImage);
+    await onSave(form, imageFile, removeImage, galleryFiles, removeGalleryImageIds);
   }
+
+  const retainedGalleryCount =
+    (product?.galleryImages.length ?? 0) - removeGalleryImageIds.length;
+  const remainingGallerySlots =
+    maxProductGalleryImages - retainedGalleryCount - galleryFiles.length;
 
   return (
     <form className="grid gap-5" onSubmit={submit}>
@@ -407,6 +573,101 @@ function ProductEditor({
         )}
       </div>
 
+      <div className="grid gap-3">
+        <div className="grid gap-1">
+          <Label className="text-sm font-semibold text-reenz-green" htmlFor="product-gallery-files">
+            Additional product photos
+          </Label>
+          <p className="text-xs leading-relaxed text-reenz-muted">
+            Add up to {maxProductGalleryImages} extra views. JPEG, PNG or WebP, up to 1.5 MB each.
+          </p>
+        </div>
+        <Input
+          id="product-gallery-files"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          disabled={remainingGallerySlots <= 0}
+          onChange={(event) => {
+            const files = Array.from(event.currentTarget.files ?? []);
+            if (files.length > remainingGallerySlots) {
+              toast.error(`Choose up to ${remainingGallerySlots} more photos.`);
+              event.currentTarget.value = "";
+              return;
+            }
+            const oversizedFile = files.find((file) => file.size > maxGalleryImageBytes);
+            if (oversizedFile) {
+              toast.error("Each extra photo must be 1.5 MB or smaller.");
+              event.currentTarget.value = "";
+              return;
+            }
+            setGalleryFiles((current) => [...current, ...files]);
+            event.currentTarget.value = "";
+          }}
+        />
+        {product?.galleryImages.length ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {product.galleryImages.map((image, index) => {
+              const isRemoved = removeGalleryImageIds.includes(image.id);
+              return (
+                <div
+                  className={`grid gap-2 rounded-xl border border-reenz-border bg-reenz-cream p-2 ${isRemoved ? "opacity-55" : ""}`}
+                  key={image.id}
+                >
+                  <div className="relative aspect-square overflow-hidden rounded-lg bg-reenz-sage">
+                    <Image
+                      src={image.src}
+                      alt={`${form.name || "Product"} gallery image ${index + 1}`}
+                      fill
+                      sizes="96px"
+                      className="object-cover"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setRemoveGalleryImageIds((current) =>
+                        isRemoved
+                          ? current.filter((id) => id !== image.id)
+                          : [...current, image.id],
+                      )
+                    }
+                  >
+                    {isRemoved ? "Keep photo" : "Remove"}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+        {galleryFiles.length ? (
+          <ul className="grid gap-2 p-0" aria-label="New gallery photos">
+            {galleryFiles.map((file, index) => (
+              <li
+                className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-reenz-border bg-reenz-paper px-3 py-2 text-xs"
+                key={`${file.name}:${file.size}:${index}`}
+              >
+                <span className="min-w-0 truncate text-reenz-forest">{file.name}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setGalleryFiles((current) =>
+                      current.filter((_, fileIndex) => fileIndex !== index),
+                    )
+                  }
+                >
+                  Remove
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="grid gap-1">
           <span className="text-sm font-semibold text-reenz-green">Options and pricing</span>
@@ -506,6 +767,7 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
   const [productSearch, setProductSearch] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
   const [orderSearch, setOrderSearch] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<CustomerOrder | null>(null);
   const loadProducts = useCallback(async () => {
     const response = await fetch("/api/admin/products", { cache: "no-store" });
     if (response.status === 401) {
@@ -635,6 +897,8 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
     form: ProductForm,
     imageFile: File | null,
     removeImage: boolean,
+    galleryFiles: File[],
+    removeGalleryImageIds: string[],
   ) {
     setSaving(true);
 
@@ -656,6 +920,12 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
       body.set("product", JSON.stringify(product));
       if (imageFile) body.set("image", imageFile);
       if (removeImage) body.set("removeImage", "true");
+      for (const file of galleryFiles) {
+        body.append("galleryImages", file);
+      }
+      if (removeGalleryImageIds.length) {
+        body.set("removeGalleryImages", JSON.stringify(removeGalleryImageIds));
+      }
 
       const endpoint = editingProduct
         ? `/api/admin/products/${encodeURIComponent(editingProduct.id)}`
@@ -970,20 +1240,10 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                       {products.slice(0, 5).map((product) => (
                         <li className="flex min-w-0 items-center justify-between gap-3 border-b border-reenz-border/70 py-3 last:border-0 last:pb-0" key={product.id}>
                           <div className="flex min-w-0 items-center gap-3">
-                            {product.image ? (
-                              <Image
-                                src={product.image}
-                                alt=""
-                                width={44}
-                                height={44}
-                                sizes="44px"
-                                unoptimized
-                                className="size-11 shrink-0 rounded-md border border-reenz-border object-cover"
-                              />
-                            ) : <span className="size-11 shrink-0 rounded-md border border-reenz-border bg-reenz-cream" aria-hidden="true" />}
+                            <ProductPhotoStack product={product} />
                             <div className="grid min-w-0 gap-1">
                               <strong className="truncate text-sm text-reenz-ink">{product.name}</strong>
-                              <span className="truncate text-xs text-reenz-muted">{productCategoryLabel(product.category)} · {product.variants.length} option{product.variants.length === 1 ? "" : "s"}</span>
+                              <span className="truncate text-xs text-reenz-muted">{productCategoryLabel(product.category)} · {getProductPhotoLabel(product)} · {product.variants.length} option{product.variants.length === 1 ? "" : "s"}</span>
                             </div>
                           </div>
                           <Badge variant={product.published ? "default" : "secondary"}>
@@ -1080,20 +1340,10 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                           <TableRow className="border-b border-reenz-border/70 hover:bg-reenz-cream/70" key={product.id}>
                             <TableCell className="px-4 py-3 text-sm text-reenz-ink">
                               <div className="flex items-center gap-3">
-                                {product.image ? (
-                                  <Image
-                                    className="size-12 shrink-0 rounded-lg border border-reenz-border object-cover"
-                                    src={product.image}
-                                    alt=""
-                                    width={52}
-                                    height={52}
-                                    sizes="52px"
-                                    unoptimized
-                                  />
-                                ) : <div className="size-12 shrink-0 rounded-lg border border-reenz-border bg-reenz-cream" aria-hidden="true" />}
+                                <ProductPhotoStack product={product} />
                                 <div className="grid min-w-0 gap-1">
                                   <strong className="max-w-72 truncate text-sm font-semibold text-reenz-ink">{product.name}</strong>
-                                  <span className="text-xs text-reenz-muted">{product.variants.length} option{product.variants.length === 1 ? "" : "s"}</span>
+                                  <span className="text-xs text-reenz-muted">{getProductPhotoLabel(product)} · {product.variants.length} option{product.variants.length === 1 ? "" : "s"}</span>
                                 </div>
                               </div>
                             </TableCell>
@@ -1214,7 +1464,7 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                 </div>
               </div>
 
-                  <Table className="min-w-[1080px]">
+                  <Table className="min-w-[1040px]">
                     <TableHeader>
                       <TableRow className="border-b border-reenz-border bg-reenz-sage/70 hover:bg-reenz-sage/70">
                         <TableHead className="h-12 px-4 text-xs font-semibold tracking-wide text-reenz-muted">Order</TableHead>
@@ -1234,12 +1484,36 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                         </TableRow>
                       ) : visibleOrders.length ? (
                         visibleOrders.map((order) => (
-                          <TableRow className="border-b border-reenz-border/70 hover:bg-reenz-cream/70" key={order.id}>
+                          <TableRow
+                            className="cursor-pointer border-b border-reenz-border/70 transition-colors duration-150 hover:bg-reenz-sage/35"
+                            key={order.id}
+                            onClick={(event) => {
+                              const target = event.target;
+                              if (
+                                target instanceof Element &&
+                                target.closest("button, a, input, select, textarea, [role='combobox'], [role='button']")
+                              ) {
+                                return;
+                              }
+
+                              setSelectedOrder(order);
+                            }}
+                          >
                             <TableCell className="px-4 py-3">
-                              <div className="grid min-w-32 gap-1">
-                                <strong className="font-mono text-xs font-semibold text-reenz-green">#{order.id.slice(0, 8)}</strong>
-                                <span className="text-xs text-reenz-muted">{formatOrderDate(order.createdAt)}</span>
-                              </div>
+                              <button
+                                className="group/order flex min-h-11 w-full min-w-36 items-center rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-green"
+                                type="button"
+                                aria-label={`Open order ${order.id.slice(0, 8)}`}
+                                aria-haspopup="dialog"
+                                onClick={() => setSelectedOrder(order)}
+                              >
+                                <span className="grid gap-1">
+                                  <strong className="font-mono text-xs font-semibold text-reenz-green transition-colors duration-150 group-hover/order:text-reenz-gold group-hover/order:underline group-hover/order:underline-offset-4 group-focus-visible/order:text-reenz-gold">
+                                    #{order.id.slice(0, 8)}
+                                  </strong>
+                                  <span className="text-xs text-reenz-muted">{formatOrderDate(order.createdAt)}</span>
+                                </span>
+                              </button>
                             </TableCell>
                             <TableCell className="px-4 py-3">
                               <div className="grid min-w-48 gap-1">
@@ -1304,6 +1578,35 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
           </>
         )}
       </section>
+
+      {selectedOrder ? (
+        <div className="admin-order-print-template">
+          <OrderReceipt order={selectedOrder} printTemplate />
+        </div>
+      ) : null}
+
+      <Dialog
+        open={selectedOrder !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedOrder(null);
+        }}
+      >
+        {selectedOrder ? (
+          <DialogContent className="max-h-[min(90vh,850px)] overflow-y-auto sm:max-w-4xl">
+            <div className="flex flex-col gap-3 pr-7 sm:flex-row sm:items-start sm:justify-between">
+              <DialogHeader className="min-w-0">
+                <DialogTitle>Order #{selectedOrder.id.slice(0, 8)}</DialogTitle>
+                <DialogDescription>Review the order details and print a receipt.</DialogDescription>
+              </DialogHeader>
+              <Button className="shrink-0" type="button" variant="outline" onClick={() => window.print()}>
+                <Printer aria-hidden="true" size={16} />
+                Print receipt
+              </Button>
+            </div>
+            <OrderReceipt order={selectedOrder} />
+          </DialogContent>
+        ) : null}
+      </Dialog>
 
       <Dialog
         open={dialogOpen}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   deleteProduct,
   hasVariantIdentifierConflict,
+  ProductGalleryLimitError,
   setHomepageFeatured,
   updateProduct,
 } from "@/lib/database";
@@ -73,11 +74,19 @@ export async function PUT(request: Request, context: RouteContext) {
         { status: 409 },
       );
     }
-    const product = await updateProduct(id, result.product, result.imageChange);
+    const product = await updateProduct(
+      id,
+      result.product,
+      result.imageChange,
+      result.galleryChange,
+    );
     return product
       ? NextResponse.json({ product })
       : NextResponse.json({ error: "Product not found." }, { status: 404 });
   } catch (error) {
+    if (error instanceof ProductGalleryLimitError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
     return databaseUnavailable("updating a product", error);
   }
 }

@@ -120,8 +120,8 @@ function StoreFooter() {
   return (
     <footer className="mt-auto border-t border-reenz-sage/10 bg-[#1a251d] pt-16 pb-12 text-reenz-paper">
       <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 border-b border-reenz-sage/10 pb-14 md:grid-cols-12">
-          <div className="space-y-4 md:col-span-6">
+        <div className="grid grid-cols-1 gap-10 border-b border-reenz-sage/10 pb-14 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="space-y-4 sm:col-span-2 lg:col-span-6">
             <Link className="inline-flex w-fit shrink-0 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-reenz-gold" href="/" aria-label="Reenz Organic home">
               <Image src={resolveStoreImage("/assets/images/logo.png")} alt="Reenz Organic" className="h-auto w-28 object-contain" width={320} height={112} />
             </Link>
@@ -129,7 +129,7 @@ function StoreFooter() {
               Thoughtful favorites, inspired by nature.
             </p>
           </div>
-          <nav className="justify-self-start space-y-3 md:col-span-3" aria-label="Explore our store">
+          <nav className="justify-self-start space-y-3 sm:col-span-1 lg:col-span-3" aria-label="Explore our store">
             <h2 className="text-[11px] font-bold uppercase tracking-widest text-reenz-gold">
               Explore
             </h2>
@@ -139,7 +139,7 @@ function StoreFooter() {
               <Link className="inline-flex min-h-8 items-center text-xs text-reenz-sage/80 no-underline transition-colors hover:text-reenz-paper focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-gold" href="/contact">Contact</Link>
             </div>
           </nav>
-          <div className="justify-self-start space-y-3 text-left md:col-span-3">
+          <div className="justify-self-start space-y-3 text-left sm:col-span-1 lg:col-span-3">
             <h2 className="text-[11px] font-bold uppercase tracking-widest text-reenz-gold">
               Follow us
             </h2>
