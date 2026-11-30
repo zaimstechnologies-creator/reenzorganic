@@ -31,6 +31,7 @@ function getProductAndVariant(line: CartLine, products: Product[]) {
 type PlacedOrder = {
   id: string;
   totalCents: number;
+  notificationSent: boolean;
 };
 
 function readPlacedOrder(value: unknown): PlacedOrder | null {
@@ -45,13 +46,16 @@ function readPlacedOrder(value: unknown): PlacedOrder | null {
     !("totalCents" in value.order) ||
     typeof value.order.totalCents !== "number" ||
     !Number.isSafeInteger(value.order.totalCents) ||
-    value.order.totalCents < 0
+    value.order.totalCents < 0 ||
+    !("notificationSent" in value) ||
+    typeof value.notificationSent !== "boolean"
   ) {
     return null;
   }
   return {
     id: value.order.id,
     totalCents: value.order.totalCents,
+    notificationSent: value.notificationSent,
   };
 }
 
@@ -110,7 +114,9 @@ export function CheckoutPage({ products }: { products: Product[] }) {
 
       setPlacedOrder(order);
       toast.success("Order placed", {
-        description: "Your order details have been saved.",
+        description: order.notificationSent
+          ? "Your order details have been saved."
+          : "Your order was saved, but the store email notification could not be sent.",
       });
       try {
         clearCart();

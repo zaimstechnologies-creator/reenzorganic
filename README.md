@@ -16,6 +16,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 ```
 
 - `GEMINI_API_KEY` (or `GOOGLE_API_KEY`): a server-only Google Gemini API key for generating product descriptions with Gemini 3.5 Flash-Lite. Google offers this model on its free tier subject to current quotas and terms.
+- `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, and `ORDER_NOTIFICATION_EMAIL`: optional SMTP settings for order notification emails. `SMTP_PORT` defaults to `587`; `SMTP_SECURE` accepts `true`, `false`, `ssl`, `smtps`, or `starttls` and otherwise defaults to secure mode on port `465`. Keep SMTP credentials private and server-side.
 
 Keep `.env.local` private; it is ignored by Git.
 
@@ -36,14 +37,14 @@ Admin sessions use signed, HTTP-only, same-site cookies and expire after eight h
 
 ## Orders and contact
 
-The store has its own checkout flow with cash on delivery. The server verifies that every selected option is currently published, recalculates the total using the latest database prices, and saves an order snapshot in MongoDB. Customer email is optional order information; the app does not send order emails. The admin can track orders as pending, confirmed, shipped, completed, or cancelled. No online card processor is configured.
+The store has its own checkout flow with cash on delivery. The server verifies that every selected option is currently published, recalculates the total using the latest database prices, and saves an order snapshot in MongoDB before attempting to email the order details through SMTP. Customer email is optional and is used as the reply-to address when provided. If SMTP delivery fails, the order remains saved; the checkout response and server log report the notification failure. Configure the SMTP variables above both locally and in the deployment environment. The admin can track orders as pending, confirmed, shipped, completed, or cancelled. No online card processor is configured.
 
 The contact form saves messages in MongoDB only. The app does not send email notifications for contact submissions.
 
 ## Vercel deployment
 
 1. Create a MongoDB Atlas database and set `MONGODB_URI` and (optionally) `MONGODB_DB` in the Vercel deployment environment. Allow the deployment to connect to the Atlas cluster using its network-access settings.
-2. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, and `GEMINI_API_KEY` in Vercel project settings.
+2. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, and `GEMINI_API_KEY` in Vercel project settings. To enable order emails, also set the SMTP variables in the deployment environment.
 3. Deploy the app. Required indexes are initialized idempotently on first use; product and image data are read from MongoDB in both local and production environments.
 
 ## Validation
