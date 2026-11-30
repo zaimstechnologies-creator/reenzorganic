@@ -188,7 +188,7 @@ export function CheckoutPage({ products }: { products: Product[] }) {
   return (
     <main className="min-h-screen bg-reenz-cream">
       <section className="py-7 sm:py-10 lg:py-12">
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1480px] px-4 sm:px-6 lg:px-8">
           <header className="mb-7 flex flex-col gap-6 border-b border-reenz-border/70 pb-6 xl:flex-row xl:items-end xl:justify-between">
             <div>
               <Link

@@ -11,7 +11,7 @@ export default async function ContactPage() {
     <StorefrontShell currentPage="contact">
       <main className="min-h-screen bg-reenz-cream">
         <section className="min-h-full bg-reenz-cream" aria-labelledby="contact-heading">
-          <div className="mx-auto w-full max-w-7xl px-4 py-12 md:px-8 md:py-16">
+          <div className="mx-auto w-full max-w-[1480px] px-4 py-12 sm:px-6 md:py-16 lg:px-8">
             <header className="mx-auto mb-9 max-w-2xl text-center">
               <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-reenz-leaf">Thoughtful goods. Real people.</p>
               <h1 id="contact-heading" className="mb-3 font-heading text-5xl text-reenz-forest">Let’s talk.</h1>

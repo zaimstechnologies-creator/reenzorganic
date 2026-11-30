@@ -24,14 +24,14 @@ export default async function CatalogPage({
   return (
     <StorefrontShell currentPage="catalog">
       <main className="min-h-screen bg-reenz-cream">
-        <section className="pt-8 pb-12 md:pt-10 md:pb-16" aria-labelledby="catalog-heading">
-          <div className="mx-auto w-full max-w-7xl px-4 md:px-8">
-            <header className="mb-5 flex flex-col gap-6 border-b border-reenz-border pb-5 md:flex-row md:items-center md:justify-between">
+        <section className="pb-12 pt-6 md:pb-16 md:pt-12" aria-labelledby="catalog-heading">
+          <div className="mx-auto w-full max-w-[1480px] px-4 sm:px-6 lg:px-8">
+            <header className="mb-5 flex flex-col gap-5 border-b border-reenz-border pb-5 md:mb-8 md:flex-row md:items-end md:justify-between md:pb-6">
               <div className="max-w-3xl">
-                <h1 id="catalog-heading" className="mb-3 font-heading text-4xl leading-tight text-reenz-forest [&_em]:font-normal [&_em]:text-reenz-leaf">
+                <h1 id="catalog-heading" className="mb-2 max-w-3xl font-heading text-[clamp(2.375rem,4.4vw,4rem)] leading-[1.08] tracking-[-0.03em] text-balance text-reenz-forest [&_em]:font-normal [&_em]:text-reenz-leaf">
                   Shop our <em>collection</em>
                 </h1>
-                <p className="m-0 max-w-2xl leading-7 text-reenz-muted">
+                <p className="m-0 max-w-2xl text-base leading-7 text-reenz-muted">
                   Discover everyday favorites, carefully selected for good food and good
                   moments.
                 </p>

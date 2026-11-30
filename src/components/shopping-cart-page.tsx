@@ -53,7 +53,7 @@ export function ShoppingCartPage({ products }: { products: Product[] }) {
   return (
     <main className="min-h-screen bg-reenz-cream">
       <section className="py-12 sm:py-16">
-        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <div className="mx-auto w-full max-w-[1480px] px-4 sm:px-6 lg:px-8">
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-reenz-leaf">Your selection</p>
           <h1 className="mb-2 font-heading text-4xl leading-tight text-reenz-forest">Shopping cart</h1>
           <p className="mb-8 text-sm leading-6 text-reenz-muted">

@@ -96,7 +96,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
 function StoreHeader({ currentPage }: { currentPage: StorefrontShellProps["currentPage"] }) {
   return (
     <header className="sticky top-0 z-50 border-b border-reenz-sage/10 bg-[#1a251d]/95 text-reenz-sage backdrop-blur-md transition-all">
-      <div className="relative mx-auto grid h-20 w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-6 sm:px-8">
+      <div className="relative mx-auto grid h-20 w-full max-w-[1480px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-4 sm:px-6 lg:px-8">
         <Link className="inline-flex w-fit shrink-0 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-reenz-gold" href="/" aria-label="Reenz Organic home">
           <Image
             src={resolveStoreImage("/assets/images/logo.png")}
@@ -119,7 +119,7 @@ function StoreHeader({ currentPage }: { currentPage: StorefrontShellProps["curre
 function StoreFooter() {
   return (
     <footer className="mt-auto border-t border-reenz-sage/10 bg-[#1a251d] pt-16 pb-12 text-reenz-paper">
-      <div className="mx-auto max-w-7xl px-6 sm:px-8">
+      <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 border-b border-reenz-sage/10 pb-14 md:grid-cols-12">
           <div className="space-y-4 md:col-span-6">
             <Link className="inline-flex w-fit shrink-0 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-reenz-gold" href="/" aria-label="Reenz Organic home">

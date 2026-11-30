@@ -77,7 +77,7 @@ export default async function ProductDetailPage({
   return (
     <StorefrontShell currentPage="catalog">
       <main className="min-h-screen bg-reenz-cream">
-        <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-6 sm:px-6 sm:pt-8 md:px-8 md:pb-20">
+        <div className="mx-auto w-full max-w-[1480px] px-4 pb-16 pt-6 sm:px-6 sm:pt-8 md:pb-20 lg:px-8">
           <nav className="mb-6 flex min-w-0 items-center gap-2 text-sm text-reenz-muted" aria-label="Breadcrumb">
             <Link
               className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm text-reenz-green no-underline transition hover:text-reenz-leaf focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-green"

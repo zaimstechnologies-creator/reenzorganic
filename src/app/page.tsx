@@ -33,7 +33,7 @@ export default async function Home() {
           aria-labelledby="hero-heading"
         >
           <div className="home-hero__glow pointer-events-none absolute inset-0" aria-hidden="true" />
-          <div className="relative mx-auto max-w-7xl px-6 sm:px-8">
+          <div className="relative mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
               <div className="z-10 space-y-7 text-center lg:col-span-7 lg:text-left">
                 <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-reenz-leaf/30 bg-reenz-paper/8 px-3.5 py-1.5 text-xs font-medium uppercase tracking-widest text-reenz-sage backdrop-blur-md lg:mx-0">
@@ -160,7 +160,7 @@ export default async function Home() {
           id="pantry-favorites"
           aria-labelledby="products-heading"
         >
-          <div className="mx-auto max-w-7xl px-6 sm:px-8">
+          <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-8">
             <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
               <div>
                 <p className="mb-2 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-reenz-leaf">
@@ -206,7 +206,7 @@ export default async function Home() {
           aria-labelledby="story-heading"
           id="features"
         >
-          <div className="mx-auto max-w-7xl px-6 sm:px-8">
+          <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
               <div className="relative lg:col-span-5">
                 <div className="relative h-[520px] overflow-hidden rounded-3xl border-2 border-white/60 bg-[#1a251d]/20 shadow-2xl">
@@ -288,7 +288,7 @@ export default async function Home() {
         </section>
 
         <section className="bg-reenz-cream py-16" aria-label="Delivery, returns, and refunds">
-          <div className="mx-auto max-w-7xl px-6 sm:px-8">
+          <div className="mx-auto max-w-[1480px] px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
               <article className="flex flex-col items-center justify-center rounded-2xl border border-reenz-border bg-reenz-paper p-7 text-center shadow-[0_8px_30px_rgba(0,0,0,0.04)] transition-all hover:-translate-y-1 hover:border-reenz-leaf/30">
                 <span className="mb-3.5 flex size-12 items-center justify-center rounded-full bg-reenz-cream text-reenz-green">
