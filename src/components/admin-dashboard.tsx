@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Package,
   Search,
+  ShoppingBag,
   Sparkles,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -50,6 +51,13 @@ import {
   type Product,
   type ProductCategory,
 } from "@/lib/products";
+import {
+  isOrderStatus,
+  orderStatuses,
+  orderStatusLabels,
+  paymentMethodLabels,
+  type CustomerOrder,
+} from "@/lib/orders";
 import { toast } from "sonner";
 import { resolveStoreImage } from "@/lib/store-images";
 
@@ -70,7 +78,9 @@ type ProductForm = {
 
 type ProductResponse = { product: Product };
 type ProductListResponse = { products: Product[]; error?: string };
-export type AdminSection = "overview" | "products";
+type OrderResponse = { order: CustomerOrder; notificationSent: boolean; changed: boolean };
+type OrderListResponse = { orders: CustomerOrder[] };
+export type AdminSection = "overview" | "products" | "orders";
 
 const blankForm: ProductForm = {
   name: "",
@@ -110,6 +120,16 @@ function formatPrice(cents: number): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(cents / 100)}`;
+}
+
+function formatOrderDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Date unavailable"
+    : new Intl.DateTimeFormat("en-PK", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(date);
 }
 
 async function responseError(response: Response): Promise<string> {
@@ -450,6 +470,7 @@ function ProductEditor({
 export function AdminDashboard({ section }: { section: AdminSection }) {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [dataReady, setDataReady] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -459,6 +480,8 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
   const [error, setError] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [productSearch, setProductSearch] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState("all");
+  const [orderSearch, setOrderSearch] = useState("");
   const loadProducts = useCallback(async () => {
     const response = await fetch("/api/admin/products", { cache: "no-store" });
     if (response.status === 401) {
@@ -472,9 +495,26 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
     setProducts(result.products);
   }, [router]);
 
+  const loadOrders = useCallback(async () => {
+    const response = await fetch("/api/admin/orders", { cache: "no-store" });
+    if (response.status === 401) {
+      router.replace("/admin/login");
+      return;
+    }
+    if (!response.ok) {
+      throw new Error(await responseError(response));
+    }
+    const result: OrderListResponse = await response.json();
+    setOrders(result.orders);
+  }, [router]);
+
   const loadSectionData = useCallback(async () => {
-    await loadProducts();
-  }, [loadProducts]);
+    if (section === "orders") {
+      await loadOrders();
+    } else {
+      await loadProducts();
+    }
+  }, [loadOrders, loadProducts, section]);
 
   useEffect(() => {
     let active = true;
@@ -508,6 +548,19 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
     };
   }, [loadSectionData, router]);
 
+  useEffect(() => {
+    if (!dataReady || section !== "orders") {
+      return;
+    }
+
+    const interval = window.setInterval(() => {
+      void loadOrders().catch((cause: unknown) => {
+        setError(cause instanceof Error ? cause.message : "Orders could not be refreshed.");
+      });
+    }, 30_000);
+    return () => window.clearInterval(interval);
+  }, [dataReady, loadOrders, section]);
+
   const visibleProducts = useMemo(
     () =>
       products.filter((product) =>
@@ -519,6 +572,24 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
           .includes(productSearch.trim().toLowerCase()),
       ),
     [productSearch, products, statusFilter],
+  );
+  const visibleOrders = useMemo(
+    () =>
+      orders.filter((order) => {
+        const matchesStatus = orderStatusFilter === "all" || order.status === orderStatusFilter;
+        const searchText = [
+          order.id,
+          order.customerName,
+          order.email,
+          order.phone,
+          order.address,
+          ...order.items.map((item) => item.name),
+        ]
+          .join(" ")
+          .toLowerCase();
+        return matchesStatus && searchText.includes(orderSearch.trim().toLowerCase());
+      }),
+    [orderSearch, orderStatusFilter, orders],
   );
   const publishedCount = products.filter((product) => product.published).length;
   const draftCount = products.length - publishedCount;
@@ -640,6 +711,34 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
     }
   }
 
+  async function changeOrderStatus(order: CustomerOrder, status: CustomerOrder["status"]) {
+    try {
+      const response = await fetch(`/api/admin/orders/${encodeURIComponent(order.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!response.ok) {
+        throw new Error(await responseError(response));
+      }
+      const result: OrderResponse = await response.json();
+      setOrders((current) =>
+        current.map((item) => (item.id === result.order.id ? result.order : item)),
+      );
+      toast.success("Order status updated", {
+        description: !result.changed
+          ? `Order is already ${orderStatusLabels[status].toLowerCase()}.`
+          : result.notificationSent
+            ? `Customer emailed: ${orderStatusLabels[status]}.`
+            : "Status saved, but the customer email notification could not be sent.",
+      });
+    } catch (cause) {
+      toast.error("Order status not changed", {
+        description: cause instanceof Error ? cause.message : "The order status could not be changed.",
+      });
+    }
+  }
+
   async function signOut() {
     try {
       const response = await fetch("/api/admin/session", { method: "DELETE" });
@@ -710,6 +809,14 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
               <Package aria-hidden="true" />
               Products
             </Link>
+            <Link
+              className={`admin-sidebar-link ${section === "orders" ? "is-active" : ""}`}
+              href="/admin/orders"
+              aria-current={section === "orders" ? "page" : undefined}
+            >
+              <ShoppingBag aria-hidden="true" />
+              Orders
+            </Link>
           </nav>
         </div>
         <div className="admin-sidebar-footer">
@@ -739,14 +846,22 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
         <div className="admin-topline">
           <div>
             <p className="admin-eyebrow">Your organic storefront</p>
-            <h1>{section === "overview" ? "Store overview" : "Products"}</h1>
+            <h1>
+              {section === "overview"
+                ? "Store overview"
+                : section === "products"
+                  ? "Products"
+                  : "Orders"}
+            </h1>
             <p className="admin-subtitle">
               {section === "overview"
                 ? "A clear view of your catalog and order email setup."
-                : "Manage product details, pricing, availability and storefront visibility."}
+                : section === "products"
+                  ? "Manage product details, pricing, availability and storefront visibility."
+                  : "Review customer orders and update their status."}
             </p>
           </div>
-          {(section === "overview" || section === "products") && (
+          {section !== "orders" && (
             <Button className="admin-add-product" onClick={openCreateDialog}>
               <Package aria-hidden="true" />
               Add product
@@ -795,7 +910,7 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                   </div>
                   <p className="admin-overview-empty">
                     New checkout details are emailed to the configured company inbox. Customer email is
-                    the reply-to address; new orders are not saved in the admin or database.
+                    the reply-to address; manage saved orders in the Orders section.
                   </p>
                 </CardContent>
               </Card>
@@ -843,10 +958,10 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
               </Card>
             </div>
             <p className="admin-file-note mt-4">
-              Checkout uses cash on delivery. Confirm and manage order details from the company webmail.
+              Checkout uses cash on delivery, bank transfer, or card preference. Manage order status here and check email in the company webmail.
             </p>
           </>
-        ) : (
+        ) : section === "products" ? (
           <>
             <div className="admin-metrics admin-metrics--three">
               <div className="admin-metric">
@@ -963,6 +1078,138 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
                 </CardContent>
               </Card>
             </div>
+          </>
+        ) : (
+          <>
+            <div className="admin-products admin-orders-page">
+              <div className="admin-toolbar">
+                <div className="admin-toolbar-title">
+                  <h2>Customer orders</h2>
+                  <p>
+                    {dataReady
+                      ? `Showing ${visibleOrders.length} of ${orders.length} orders`
+                      : loading
+                        ? "Loading orders…"
+                        : "Order data unavailable"}
+                  </p>
+                </div>
+                <div className="admin-toolbar-controls">
+                  <div className="admin-search">
+                    <Search aria-hidden="true" />
+                    <Input
+                      type="search"
+                      placeholder="Search order or customer"
+                      aria-label="Search orders"
+                      value={orderSearch}
+                      onChange={(event) => setOrderSearch(event.target.value)}
+                    />
+                  </div>
+                  <Select value={orderStatusFilter} onValueChange={setOrderStatusFilter}>
+                    <SelectTrigger className="admin-status-filter" aria-label="Filter orders by status">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All statuses</SelectItem>
+                      {orderStatuses.map((status) => (
+                        <SelectItem key={status} value={status}>
+                          {orderStatusLabels[status]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <Card className="admin-table-wrap admin-orders-table">
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Order</TableHead>
+                        <TableHead>Customer</TableHead>
+                        <TableHead>Items and delivery</TableHead>
+                        <TableHead>Payment</TableHead>
+                        <TableHead>Total</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {loading ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                            Loading orders…
+                          </TableCell>
+                        </TableRow>
+                      ) : visibleOrders.length ? (
+                        visibleOrders.map((order) => (
+                          <TableRow key={order.id}>
+                            <TableCell>
+                              <div className="admin-order-customer">
+                                <strong>#{order.id.slice(0, 8)}</strong>
+                                <span>{formatOrderDate(order.createdAt)}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="admin-order-customer">
+                                <strong>{order.customerName}</strong>
+                                {order.phone && <span>{order.phone}</span>}
+                                <span>{order.email}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="admin-order-details">
+                                <ul>
+                                  {order.items.map((item) => (
+                                    <li key={`${order.id}-${item.variantId}`}>
+                                      {item.name}{item.option ? ` · ${item.option}` : ""} × {item.quantity}
+                                    </li>
+                                  ))}
+                                </ul>
+                                <span>{order.address}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell>{paymentMethodLabels[order.paymentMethod]}</TableCell>
+                            <TableCell className="whitespace-nowrap">{formatPrice(order.totalCents)}</TableCell>
+                            <TableCell>
+                              <Select
+                                value={order.status}
+                                onValueChange={(value) => {
+                                  if (isOrderStatus(value)) void changeOrderStatus(order, value);
+                                }}
+                              >
+                                <SelectTrigger className="w-36" aria-label={`Order ${order.id} status`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {orderStatuses.map((status) => (
+                                    <SelectItem key={status} value={status}>
+                                      {orderStatusLabels[status]}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                            {!dataReady
+                              ? "Order data could not be loaded. Check the database connection and try again."
+                              : orders.length
+                                ? "No orders match these filters."
+                                : "No customer orders yet."}
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </div>
+            <p className="admin-file-note mt-4">
+              Customer emails are sent when an order status changes. Card selection is recorded only; no online charge is processed.
+            </p>
           </>
         )}
       </section>

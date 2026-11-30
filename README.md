@@ -1,6 +1,6 @@
 # Reenz Organic
 
-A custom Next.js storefront and admin dashboard, styled with the supplied Reenz Organic design and assets. Product catalog, product images, and contact messages are stored in MongoDB Atlas. Customer orders are emailed to the company inbox and are not saved to MongoDB. The storefront does not use a third-party commerce platform.
+A custom Next.js storefront and admin dashboard, styled with the supplied Reenz Organic design and assets. Product catalog, product images, customer orders, and contact messages are stored in MongoDB Atlas. The storefront does not use a third-party commerce platform.
 
 ## Local setup
 
@@ -31,13 +31,13 @@ Open `http://localhost:3000`. On the first request, the app creates the required
 
 ## Admin dashboard
 
-Open `/admin/login` and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The dashboard supports creating, editing, publishing, unpublishing, and deleting catalog products. When a product name or category is entered, the editor automatically suggests an editable two-line description in simple, conversational English with Gemini 3.5 Flash-Lite. It focuses on the product, avoids repeating its category, and excludes weight and size details. The admin can also request a suggestion manually. Product images are optional; JPEG, PNG, and WebP uploads (up to 4 MB) are stored in the product document in MongoDB, served dynamically, and can be replaced or removed in the dashboard. No catalog image is written to the public folder or an external blob store. New customer orders are not managed in the admin dashboard.
+Open `/admin/login` and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The dashboard supports creating, editing, publishing, unpublishing, and deleting catalog products, and reviewing orders and updating their statuses. When a product name or category is entered, the editor automatically suggests an editable two-line description in simple, conversational English with Gemini 3.5 Flash-Lite. It focuses on the product, avoids repeating its category, and excludes weight and size details. The admin can also request a suggestion manually. Product images are optional; JPEG, PNG, and WebP uploads (up to 4 MB) are stored in the product document in MongoDB, served dynamically, and can be replaced or removed in the dashboard. No catalog image is written to the public folder or an external blob store.
 
 Admin sessions use signed, HTTP-only, same-site cookies and expire after eight hours. Mutating admin requests require a same-origin request. Admin credentials are supplied only through server environment variables; there is no default password or public registration.
 
 ## Orders and contact
 
-The store has its own checkout flow with cash on delivery. The server verifies that every selected option is currently published and calculates totals from the latest database prices. It emails the order details to the configured company inbox; the required customer email is the reply-to address, and phone number is optional. Order details are not saved in MongoDB or shown in the admin dashboard. If SMTP delivery fails, checkout reports an error so the customer can retry. Configure the SMTP variables above both locally and in the deployment environment. Existing historical order records, if any, are not deleted. No online card processor is configured.
+The store checkout supports cash on delivery, bank transfer, and card as payment-method choices. The server verifies that every selected option is currently published, calculates totals from the latest database prices, and saves each order in MongoDB before emailing the company inbox. Customer email is required, phone is optional, and the customer receives an email when the admin changes the order status. Supported statuses are pending, confirmed, dispatched, cancelled, and completed. Bank transfer and card are recorded as preferences only: transfers are confirmed manually and no online card charge is processed. If the company notification email fails, the saved order remains available in the admin dashboard and the server logs the email error. Configure SMTP variables locally and in the deployment environment. No payment gateway is configured.
 
 The contact form saves messages in MongoDB only. The app does not send email notifications for contact submissions.
 

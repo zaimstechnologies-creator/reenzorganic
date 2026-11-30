@@ -18,9 +18,11 @@ import {
 import type {
   CheckoutDetails,
   CheckoutLine,
+  CustomerOrder,
   OrderItem,
-  OrderNotification,
+  OrderStatus,
 } from "@/lib/orders";
+import { isOrderStatus, isPaymentMethod } from "@/lib/orders";
 
 type ProductDocument = Document & {
   _id: string;
@@ -36,6 +38,19 @@ type ProductDocument = Document & {
   homepageFeatured: boolean;
   createdAt: Date;
   updatedAt: Date;
+};
+
+type OrderDocument = Document & {
+  _id: string;
+  customerName: string;
+  email: string;
+  phone: string;
+  address: string;
+  items: unknown;
+  totalCents: number;
+  status: string;
+  paymentMethod?: string;
+  createdAt: Date;
 };
 
 type MetadataDocument = Document & {
@@ -87,10 +102,12 @@ async function ensureSchema() {
     globalDatabase.reenzSchemaPromise = (async () => {
       const db = await getDatabase();
       const products = db.collection<ProductDocument>("products");
+      const orders = db.collection<OrderDocument>("orders");
 
       await Promise.all([
         products.createIndex({ published: 1, updatedAt: -1 }),
         products.createIndex({ homepageFeatured: 1, published: 1, updatedAt: -1 }),
+        orders.createIndex({ createdAt: -1 }),
       ]);
     })().catch((error: unknown) => {
       globalDatabase.reenzSchemaPromise = undefined;
@@ -153,6 +170,72 @@ function readProduct(row: ProductDocument): Product {
     published: row.published === true,
     homepageFeatured: row.homepageFeatured === true,
     updatedAt: readDate(row.updatedAt, "product update"),
+  };
+}
+
+function readOrderItems(value: unknown): OrderItem[] {
+  const parsed: unknown = typeof value === "string" ? JSON.parse(value) : value;
+  if (!Array.isArray(parsed)) {
+    throw new Error("The order database contains invalid item data.");
+  }
+  return parsed.map((item: unknown) => {
+    if (
+      typeof item !== "object" ||
+      item === null ||
+      !("productId" in item) ||
+      typeof item.productId !== "string" ||
+      !("variantId" in item) ||
+      typeof item.variantId !== "string" ||
+      !("name" in item) ||
+      typeof item.name !== "string" ||
+      !("option" in item) ||
+      typeof item.option !== "string" ||
+      !("image" in item) ||
+      typeof item.image !== "string" ||
+      !("quantity" in item) ||
+      typeof item.quantity !== "number" ||
+      !("unitPriceCents" in item) ||
+      typeof item.unitPriceCents !== "number"
+    ) {
+      throw new Error("The order database contains an invalid item.");
+    }
+    return {
+      productId: item.productId,
+      variantId: item.variantId,
+      name: item.name,
+      option: item.option,
+      image: item.image,
+      quantity: item.quantity,
+      unitPriceCents: item.unitPriceCents,
+    };
+  });
+}
+
+function readOrder(row: OrderDocument): CustomerOrder {
+  const status = row.status === "shipped" ? "dispatched" : row.status;
+  const paymentMethod = row.paymentMethod ?? "cod";
+  if (
+    typeof row._id !== "string" ||
+    !isOrderStatus(status) ||
+    !isPaymentMethod(paymentMethod)
+  ) {
+    throw new Error("The order database contains an invalid order.");
+  }
+  const totalCents = Number(row.totalCents);
+  if (!Number.isSafeInteger(totalCents) || totalCents < 0) {
+    throw new Error("The order database contains an invalid total.");
+  }
+  return {
+    id: row._id,
+    customerName: row.customerName,
+    email: row.email,
+    phone: row.phone,
+    address: row.address,
+    items: readOrderItems(row.items),
+    totalCents,
+    status,
+    paymentMethod,
+    createdAt: readDate(row.createdAt, "order creation"),
   };
 }
 
@@ -377,10 +460,11 @@ export async function hasVariantIdentifierConflict(
   );
 }
 
-export async function prepareOrderNotification(
+export async function createOrder(
   details: CheckoutDetails,
   lines: CheckoutLine[],
-): Promise<OrderNotification | null> {
+): Promise<CustomerOrder | null> {
+  await ensureSchema();
   const products = await getProducts(true);
   const variants = new Map(
     products.flatMap((product) =>
@@ -407,15 +491,57 @@ export async function prepareOrderNotification(
   if (!Number.isSafeInteger(totalCents)) {
     throw new Error("The order total exceeds the supported amount.");
   }
-  return {
-    id: randomUUID(),
+  const order: OrderDocument = {
+    _id: randomUUID(),
     customerName: details.customerName,
     email: details.email,
     phone: details.phone,
     address: details.address,
     items,
     totalCents,
+    status: "pending",
+    paymentMethod: details.paymentMethod,
+    createdAt: new Date(),
   };
+  const db = await getDatabase();
+  await db.collection<OrderDocument>("orders").insertOne(order);
+  return readOrder(order);
+}
+
+export async function getOrders(): Promise<CustomerOrder[]> {
+  await ensureSchema();
+  const db = await getDatabase();
+  const rows = await db
+    .collection<OrderDocument>("orders")
+    .find({})
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .toArray();
+  return rows.map(readOrder);
+}
+
+export async function updateOrderStatus(
+  id: string,
+  status: OrderStatus,
+): Promise<{ order: CustomerOrder; changed: boolean } | null> {
+  await ensureSchema();
+  const db = await getDatabase();
+  const orders = db.collection<OrderDocument>("orders");
+  const existing = await orders.findOne({ _id: id });
+  if (!existing) {
+    return null;
+  }
+  const previous = readOrder(existing);
+  if (previous.status === status) {
+    return { order: previous, changed: false };
+  }
+
+  const result = await orders.updateOne({ _id: id }, { $set: { status } });
+  if (result.matchedCount === 0) {
+    return null;
+  }
+  const updated = await orders.findOne({ _id: id });
+  return updated ? { order: readOrder(updated), changed: true } : null;
 }
 
 export async function createContactMessage(details: {

@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { clearCart, type CartLine } from "@/lib/cart";
 import type { Product } from "@/lib/products";
+import { isPaymentMethod, paymentMethodLabels, type PaymentMethod } from "@/lib/orders";
 import { useCartState } from "@/components/use-cart-state";
 import { toast } from "sonner";
 
@@ -31,6 +32,8 @@ function getProductAndVariant(line: CartLine, products: Product[]) {
 type PlacedOrder = {
   id: string;
   totalCents: number;
+  paymentMethod: PaymentMethod;
+  notificationSent: boolean;
 };
 
 function readPlacedOrder(value: unknown): PlacedOrder | null {
@@ -45,13 +48,20 @@ function readPlacedOrder(value: unknown): PlacedOrder | null {
     !("totalCents" in value.order) ||
     typeof value.order.totalCents !== "number" ||
     !Number.isSafeInteger(value.order.totalCents) ||
-    value.order.totalCents < 0
+    value.order.totalCents < 0 ||
+    !("paymentMethod" in value.order) ||
+    typeof value.order.paymentMethod !== "string" ||
+    !isPaymentMethod(value.order.paymentMethod) ||
+    !("notificationSent" in value.order) ||
+    typeof value.order.notificationSent !== "boolean"
   ) {
     return null;
   }
   return {
     id: value.order.id,
     totalCents: value.order.totalCents,
+    paymentMethod: value.order.paymentMethod,
+    notificationSent: value.order.notificationSent,
   };
 }
 
@@ -85,6 +95,7 @@ export function CheckoutPage({ products }: { products: Product[] }) {
       phone: String(formData.get("phone") ?? "").trim(),
       email: String(formData.get("email") ?? "").trim(),
       address: String(formData.get("address") ?? "").trim(),
+      paymentMethod: String(formData.get("paymentMethod") ?? ""),
       items: availableLines.map(({ line }) => ({
         variantId: line.variantId,
         quantity: line.quantity,
@@ -110,7 +121,9 @@ export function CheckoutPage({ products }: { products: Product[] }) {
 
       setPlacedOrder(order);
       toast.success("Order placed", {
-        description: "Your order details have been emailed to the store.",
+        description: order.notificationSent
+          ? "Your order is saved and its details were emailed to the store."
+          : "Your order is saved, but the store email notification could not be sent.",
       });
       try {
         clearCart();
@@ -140,7 +153,7 @@ export function CheckoutPage({ products }: { products: Product[] }) {
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-reenz-leaf">Almost there</p>
           <h1 className="mb-2 font-heading text-4xl leading-tight text-reenz-forest">Checkout</h1>
           <p className="mb-8 text-sm leading-6 text-reenz-muted">
-            Add your delivery details. Payment is collected on delivery.
+            Add your delivery details and choose a payment method. Card payments are not processed online.
           </p>
 
           {cartClearError && (
@@ -156,14 +169,16 @@ export function CheckoutPage({ products }: { products: Product[] }) {
               </span>
               <h2 className="mb-2 font-heading text-3xl text-reenz-forest">Order received</h2>
               <p className="mb-2 text-sm leading-6 text-reenz-muted">
-                Thank you. Your order details have been emailed to our team, and we will follow up about delivery.
+                Thank you. Your order is saved and our team will follow up about delivery.
               </p>
               <p className="mb-5 text-sm text-reenz-muted">
                 Order <strong className="font-semibold text-reenz-forest">#{placedOrder.id.slice(0, 8)}</strong>
                 {" · "}
                 Total <strong className="font-semibold text-reenz-forest">{formatPrice(placedOrder.totalCents)}</strong>
               </p>
-              <p className="mb-6 text-xs text-reenz-muted">Pay in cash when your order arrives.</p>
+              <p className="mb-6 text-xs text-reenz-muted">
+                Payment method: {paymentMethodLabels[placedOrder.paymentMethod]}.
+              </p>
               <Link className="inline-flex min-h-11 items-center gap-2 rounded-full bg-reenz-green px-5 py-3 text-sm font-semibold text-white no-underline hover:bg-reenz-forest" href="/catalog">
                 Continue shopping <ArrowRight aria-hidden="true" size={16} />
               </Link>
@@ -209,6 +224,22 @@ export function CheckoutPage({ products }: { products: Product[] }) {
                   Delivery address
                   <textarea className="w-full rounded-xl border border-reenz-border bg-white px-4 py-3 text-sm text-reenz-ink outline-none focus:border-reenz-leaf focus:ring-2 focus:ring-reenz-leaf/20" name="address" autoComplete="street-address" rows={3} required minLength={5} maxLength={500} />
                 </label>
+                <label className="grid gap-2 text-sm font-semibold text-reenz-green">
+                  Payment method
+                  <select
+                    className="min-h-12 w-full rounded-xl border border-reenz-border bg-white px-4 text-sm text-reenz-ink outline-none focus:border-reenz-leaf focus:ring-2 focus:ring-reenz-leaf/20"
+                    name="paymentMethod"
+                    defaultValue="cod"
+                    required
+                  >
+                    <option value="cod">Cash on delivery (COD)</option>
+                    <option value="bank_transfer">Bank transfer (manual confirmation)</option>
+                    <option value="card">Card payment (not processed online)</option>
+                  </select>
+                  <span className="font-normal text-reenz-muted">
+                    Bank transfers are confirmed manually. Card payments are not charged online.
+                  </span>
+                </label>
                 <button className="mt-2 inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-reenz-green px-5 py-3 text-sm font-semibold text-white transition hover:bg-reenz-forest disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={submitting}>
                   {submitting ? "Placing order…" : "Place order"}
                   {!submitting && <ArrowRight aria-hidden="true" size={16} />}
@@ -234,7 +265,7 @@ export function CheckoutPage({ products }: { products: Product[] }) {
                   <strong className="text-base text-reenz-green">{formatPrice(subtotalCents)}</strong>
                 </p>
                 <p className="m-0 text-xs leading-5 text-reenz-muted">
-                  Cash on delivery. Our team will confirm delivery details with you.
+                  Choose your payment preference above. Bank transfers and card payments are handled manually.
                 </p>
               </aside>
             </div>

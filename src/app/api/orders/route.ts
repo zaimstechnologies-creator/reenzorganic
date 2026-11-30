@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { prepareOrderNotification } from "@/lib/database";
-import type { CheckoutDetails, CheckoutLine } from "@/lib/orders";
+import { createOrder } from "@/lib/database";
+import { isPaymentMethod, type CheckoutDetails, type CheckoutLine } from "@/lib/orders";
 import { isSameOriginRequest } from "@/lib/admin-auth";
 import { sendOrderNotification } from "@/lib/order-notifications";
 
@@ -28,6 +28,8 @@ function isCheckoutRequest(value: unknown): value is CheckoutRequest {
     body.email.trim().length < 1 ||
     body.email.trim().length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()) ||
+    typeof body.paymentMethod !== "string" ||
+    !isPaymentMethod(body.paymentMethod) ||
     !Array.isArray(body.items) ||
     body.items.length < 1 ||
     body.items.length > 25
@@ -71,24 +73,25 @@ export async function POST(request: Request) {
   }
   if (!isCheckoutRequest(body)) {
     return NextResponse.json(
-      { error: "Enter a valid name, email address, delivery address and cart." },
+      { error: "Enter valid customer details, choose a payment method, and review the cart." },
       { status: 400 },
     );
   }
 
   let order;
   try {
-    order = await prepareOrderNotification(
+    order = await createOrder(
       {
         customerName: body.name.trim(),
         email: body.email.trim(),
         phone: body.phone.trim(),
         address: body.address.trim(),
+        paymentMethod: body.paymentMethod,
       },
       body.items,
     );
   } catch (error) {
-    console.error("Could not prepare customer order details.", error);
+    console.error("Could not save customer order.", error);
     return NextResponse.json(
       { error: "Checkout is temporarily unavailable. Please try again shortly." },
       { status: 503 },
@@ -101,19 +104,22 @@ export async function POST(request: Request) {
     );
   }
 
+  let notificationSent = true;
   try {
     await sendOrderNotification(order);
   } catch (error) {
-    console.error("Could not send customer order details by email.", error);
-    return NextResponse.json(
-      { error: "We could not email your order to the store. Please try again or contact us." },
-      { status: 503 },
-    );
+    notificationSent = false;
+    console.error("Order was saved, but its company email notification could not be sent.", error);
   }
 
   return NextResponse.json(
     {
-      order: { id: order.id, totalCents: order.totalCents },
+      order: {
+        id: order.id,
+        totalCents: order.totalCents,
+        paymentMethod: order.paymentMethod,
+        notificationSent,
+      },
     },
     { status: 201, headers: { "Cache-Control": "no-store" } },
   );
