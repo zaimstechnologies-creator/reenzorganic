@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createOrder } from "@/lib/database";
+import { prepareOrderNotification } from "@/lib/database";
 import type { CheckoutDetails, CheckoutLine } from "@/lib/orders";
 import { isSameOriginRequest } from "@/lib/admin-auth";
 import { sendOrderNotification } from "@/lib/order-notifications";
@@ -19,13 +19,15 @@ function isCheckoutRequest(value: unknown): value is CheckoutRequest {
     body.name.trim().length < 2 ||
     body.name.length > 100 ||
     typeof body.phone !== "string" ||
-    !/^[0-9+().\-\s]{7,30}$/.test(body.phone) ||
+    body.phone.trim().length > 30 ||
+    (body.phone.trim() !== "" && !/^[0-9+().\-\s]{7,30}$/.test(body.phone.trim())) ||
     typeof body.address !== "string" ||
     body.address.trim().length < 5 ||
     body.address.length > 500 ||
     typeof body.email !== "string" ||
-    body.email.length > 254 ||
-    (body.email !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) ||
+    body.email.trim().length < 1 ||
+    body.email.trim().length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()) ||
     !Array.isArray(body.items) ||
     body.items.length < 1 ||
     body.items.length > 25
@@ -69,14 +71,14 @@ export async function POST(request: Request) {
   }
   if (!isCheckoutRequest(body)) {
     return NextResponse.json(
-      { error: "Enter a valid name, phone number, delivery address and cart." },
+      { error: "Enter a valid name, email address, delivery address and cart." },
       { status: 400 },
     );
   }
 
   let order;
   try {
-    order = await createOrder(
+    order = await prepareOrderNotification(
       {
         customerName: body.name.trim(),
         email: body.email.trim(),
@@ -86,7 +88,7 @@ export async function POST(request: Request) {
       body.items,
     );
   } catch (error) {
-    console.error("Could not save customer order.", error);
+    console.error("Could not prepare customer order details.", error);
     return NextResponse.json(
       { error: "Checkout is temporarily unavailable. Please try again shortly." },
       { status: 503 },
@@ -99,18 +101,19 @@ export async function POST(request: Request) {
     );
   }
 
-  let notificationSent = true;
   try {
     await sendOrderNotification(order);
   } catch (error) {
-    notificationSent = false;
-    console.error("Order was saved, but its email notification could not be sent.", error);
+    console.error("Could not send customer order details by email.", error);
+    return NextResponse.json(
+      { error: "We could not email your order to the store. Please try again or contact us." },
+      { status: 503 },
+    );
   }
 
   return NextResponse.json(
     {
-      order: { id: order.id, totalCents: order.totalCents, status: order.status },
-      notificationSent,
+      order: { id: order.id, totalCents: order.totalCents },
     },
     { status: 201, headers: { "Cache-Control": "no-store" } },
   );

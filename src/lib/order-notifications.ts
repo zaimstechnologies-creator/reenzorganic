@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import type { CustomerOrder } from "@/lib/orders";
+import type { OrderNotification } from "@/lib/orders";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => {
@@ -21,7 +21,7 @@ function formatPrice(cents: number): string {
   }).format(cents / 100)}`;
 }
 
-export async function sendOrderNotification(order: CustomerOrder): Promise<void> {
+export async function sendOrderNotification(order: OrderNotification): Promise<void> {
   const host = process.env.SMTP_HOST;
   const user = process.env.SMTP_USER;
   const password = process.env.SMTP_PASSWORD;

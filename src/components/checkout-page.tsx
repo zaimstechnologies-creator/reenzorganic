@@ -31,7 +31,6 @@ function getProductAndVariant(line: CartLine, products: Product[]) {
 type PlacedOrder = {
   id: string;
   totalCents: number;
-  notificationSent: boolean;
 };
 
 function readPlacedOrder(value: unknown): PlacedOrder | null {
@@ -46,16 +45,13 @@ function readPlacedOrder(value: unknown): PlacedOrder | null {
     !("totalCents" in value.order) ||
     typeof value.order.totalCents !== "number" ||
     !Number.isSafeInteger(value.order.totalCents) ||
-    value.order.totalCents < 0 ||
-    !("notificationSent" in value) ||
-    typeof value.notificationSent !== "boolean"
+    value.order.totalCents < 0
   ) {
     return null;
   }
   return {
     id: value.order.id,
     totalCents: value.order.totalCents,
-    notificationSent: value.notificationSent,
   };
 }
 
@@ -114,9 +110,7 @@ export function CheckoutPage({ products }: { products: Product[] }) {
 
       setPlacedOrder(order);
       toast.success("Order placed", {
-        description: order.notificationSent
-          ? "Your order details have been saved."
-          : "Your order was saved, but the store email notification could not be sent.",
+        description: "Your order details have been emailed to the store.",
       });
       try {
         clearCart();
@@ -162,7 +156,7 @@ export function CheckoutPage({ products }: { products: Product[] }) {
               </span>
               <h2 className="mb-2 font-heading text-3xl text-reenz-forest">Order received</h2>
               <p className="mb-2 text-sm leading-6 text-reenz-muted">
-                Thank you. Your order has been saved and our team will follow up about delivery.
+                Thank you. Your order details have been emailed to our team, and we will follow up about delivery.
               </p>
               <p className="mb-5 text-sm text-reenz-muted">
                 Order <strong className="font-semibold text-reenz-forest">#{placedOrder.id.slice(0, 8)}</strong>
@@ -204,12 +198,12 @@ export function CheckoutPage({ products }: { products: Product[] }) {
                   <input className="min-h-12 w-full rounded-xl border border-reenz-border bg-white px-4 text-sm text-reenz-ink outline-none focus:border-reenz-leaf focus:ring-2 focus:ring-reenz-leaf/20" name="name" autoComplete="name" required minLength={2} maxLength={100} />
                 </label>
                 <label className="grid gap-2 text-sm font-semibold text-reenz-green">
-                  Phone number
-                  <input className="min-h-12 w-full rounded-xl border border-reenz-border bg-white px-4 text-sm text-reenz-ink outline-none focus:border-reenz-leaf focus:ring-2 focus:ring-reenz-leaf/20" name="phone" type="tel" autoComplete="tel" required minLength={7} maxLength={30} />
+                  Phone number <span className="font-normal text-reenz-muted">(optional)</span>
+                  <input className="min-h-12 w-full rounded-xl border border-reenz-border bg-white px-4 text-sm text-reenz-ink outline-none focus:border-reenz-leaf focus:ring-2 focus:ring-reenz-leaf/20" name="phone" type="tel" autoComplete="tel" maxLength={30} />
                 </label>
                 <label className="grid gap-2 text-sm font-semibold text-reenz-green">
-                  Email <span className="font-normal text-reenz-muted">(optional)</span>
-                  <input className="min-h-12 w-full rounded-xl border border-reenz-border bg-white px-4 text-sm text-reenz-ink outline-none focus:border-reenz-leaf focus:ring-2 focus:ring-reenz-leaf/20" name="email" type="email" autoComplete="email" maxLength={254} />
+                  Email address
+                  <input className="min-h-12 w-full rounded-xl border border-reenz-border bg-white px-4 text-sm text-reenz-ink outline-none focus:border-reenz-leaf focus:ring-2 focus:ring-reenz-leaf/20" name="email" type="email" autoComplete="email" required maxLength={254} />
                 </label>
                 <label className="grid gap-2 text-sm font-semibold text-reenz-green">
                   Delivery address
