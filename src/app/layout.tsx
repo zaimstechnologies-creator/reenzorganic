@@ -34,10 +34,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col font-sans">
         {children}
         <Toaster
-          position="bottom-right"
+          position="top-center"
           theme="light"
           richColors
-          closeButton
           duration={5000}
         />
       </body>

@@ -185,13 +185,11 @@ export function CheckoutPage({ products }: { products: Product[] }) {
     }
   }
 
-  const currentStep = placedOrder ? 3 : 2;
-
   return (
     <main className="min-h-screen bg-reenz-cream">
       <section className="py-7 sm:py-10 lg:py-12">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <header className="mb-7 flex flex-col gap-6 border-b border-reenz-border/70 pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <header className="mb-7 flex flex-col gap-6 border-b border-reenz-border/70 pb-6 xl:flex-row xl:items-end xl:justify-between">
             <div>
               <Link
                 className="mb-4 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-reenz-green no-underline hover:text-reenz-forest focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-reenz-green"
@@ -208,11 +206,12 @@ export function CheckoutPage({ products }: { products: Product[] }) {
               </p>
             </div>
 
-            <nav aria-label="Checkout progress" className="sm:pb-1">
-              <ol className="m-0 flex list-none items-center gap-2 p-0">
+            <nav aria-label="Checkout progress" className="w-full xl:w-auto xl:pb-1">
+              <ol className="m-0 flex w-full list-none items-center justify-between gap-1 p-0 sm:justify-start sm:gap-2 xl:w-auto">
                 {checkoutSteps.map((step) => {
-                  const isComplete = step.number < currentStep;
-                  const isCurrent = step.number === currentStep;
+                  const isComplete =
+                    placedOrder !== null || step.number < 2;
+                  const isCurrent = placedOrder === null && step.number === 2;
 
                   return (
                     <li

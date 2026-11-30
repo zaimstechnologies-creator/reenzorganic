@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, Minus, Plus, Search, ShoppingCart, X } from "lucide-react";
 import {
@@ -357,10 +358,14 @@ export function CatalogBrowser({
             </div>
             <div className="flex flex-wrap items-center gap-3 md:justify-end">
               {cartCount > 0 && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-reenz-sage px-3 py-1.5 text-xs font-semibold text-reenz-green">
+                <Link
+                  aria-label={`View cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-reenz-sage px-3 py-1.5 text-xs font-semibold text-reenz-green no-underline transition-colors hover:bg-reenz-leaf/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-green"
+                  href="/cart"
+                >
                   <ShoppingCart aria-hidden="true" size={15} />
                   {cartCount} in cart
-                </span>
+                </Link>
               )}
               {(category !== "all" || query) && (
                 <button className="shrink-0 cursor-pointer border-0 bg-transparent text-sm font-semibold text-reenz-green underline decoration-reenz-gold underline-offset-4 hover:text-reenz-leaf" type="button" onClick={clearFilters}>
