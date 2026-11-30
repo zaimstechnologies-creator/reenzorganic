@@ -53,6 +53,7 @@ import {
   type Product,
   type ProductCategory,
 } from "@/lib/products";
+import { toast } from "sonner";
 import {
   isOrderStatus,
   orderStatuses,
@@ -478,7 +479,6 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [orderRefreshError, setOrderRefreshError] = useState("");
-  const [success, setSuccess] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [productSearch, setProductSearch] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
@@ -635,8 +635,6 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
     removeImage: boolean,
   ) {
     setSaving(true);
-    setError("");
-    setSuccess("");
 
     try {
       const product = {
@@ -673,18 +671,20 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
           ? current.map((product) => (product.id === result.product.id ? result.product : product))
           : [...current, result.product],
       );
-      setSuccess(editingProduct ? "Product changes saved." : "Product created.");
+      toast.success(editingProduct ? "Product updated" : "Product created", {
+        description: editingProduct ? "Product changes saved." : "The new product is ready.",
+      });
       setDialogOpen(false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The product could not be saved.");
+      toast.error("Product not saved", {
+        description: cause instanceof Error ? cause.message : "The product could not be saved.",
+      });
     } finally {
       setSaving(false);
     }
   }
 
   async function togglePublished(product: Product) {
-    setError("");
-    setSuccess("");
     try {
       const body = new FormData();
       body.set(
@@ -709,9 +709,16 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
       setProducts((current) =>
         current.map((item) => (item.id === result.product.id ? result.product : item)),
       );
-      setSuccess(result.product.published ? "Product published." : "Product unpublished.");
+      toast.success(result.product.published ? "Product published" : "Product unpublished", {
+        description: result.product.published
+          ? `${result.product.name} is now visible in the storefront.`
+          : `${result.product.name} is hidden from the storefront.`,
+      });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The product status could not be changed.");
+      toast.error("Product status not changed", {
+        description:
+          cause instanceof Error ? cause.message : "The product status could not be changed.",
+      });
     }
   }
 
@@ -728,16 +735,18 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
         throw new Error(await responseError(response));
       }
       setProducts((current) => current.filter((product) => product.id !== deletingProduct.id));
-      setSuccess(`${deletingProduct.name} removed.`);
+      toast.success("Product removed", {
+        description: `${deletingProduct.name} was removed from the storefront.`,
+      });
       setDeletingProduct(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The product could not be removed.");
+      toast.error("Product not removed", {
+        description: cause instanceof Error ? cause.message : "The product could not be removed.",
+      });
     }
   }
 
   async function changeOrderStatus(order: CustomerOrder, status: CustomerOrder["status"]) {
-    setError("");
-    setSuccess("");
     try {
       const response = await fetch(`/api/admin/orders/${encodeURIComponent(order.id)}`, {
         method: "PATCH",
@@ -751,9 +760,13 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
       setOrders((current) =>
         current.map((item) => (item.id === result.order.id ? result.order : item)),
       );
-      setSuccess(`Order ${order.id.slice(0, 8)} updated.`);
+      toast.success("Order status updated", {
+        description: `Order ${order.id.slice(0, 8)} is now ${status}.`,
+      });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The order status could not be changed.");
+      toast.error("Order status not changed", {
+        description: cause instanceof Error ? cause.message : "The order status could not be changed.",
+      });
     }
   }
 
@@ -765,7 +778,9 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
       }
       router.replace("/admin/login");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Sign out failed. Please try again.");
+      toast.error("Sign out failed", {
+        description: cause instanceof Error ? cause.message : "Please try again.",
+      });
     }
   }
 
@@ -902,12 +917,6 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
             </Button>
           </div>
         )}
-        {success && (
-          <p className="admin-alert admin-success mb-5 rounded-xl border border-reenz-leaf/20 bg-reenz-sage px-4 py-3 text-sm text-reenz-green" role="status">
-            {success}
-          </p>
-        )}
-
         {section === "overview" ? (
           <>
             <div className="admin-metrics admin-metrics--overview">
@@ -1287,11 +1296,6 @@ export function AdminDashboard({ section }: { section: AdminSection }) {
               Add accurate product details and pricing. Changes appear on the storefront when saved.
             </DialogDescription>
           </DialogHeader>
-          {error && (
-            <p className="admin-alert" role="alert">
-              {error}
-            </p>
-          )}
           <ProductEditor
             key={editingProduct?.id ?? "new-product"}
             product={editingProduct}

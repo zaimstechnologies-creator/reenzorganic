@@ -7,15 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
 
 export function AdminLoginForm() {
   const router = useRouter();
-  const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError("");
     setPending(true);
     const formData = new FormData(event.currentTarget);
 
@@ -30,12 +29,16 @@ export function AdminLoginForm() {
       });
       const result: { error?: string } = await response.json();
       if (!response.ok) {
-        setError(result.error ?? "Sign-in failed. Please try again.");
+        toast.error("Sign-in failed", {
+          description: result.error ?? "Please check your credentials and try again.",
+        });
         return;
       }
       router.replace("/admin");
     } catch {
-      setError("Could not reach the sign-in service. Check your connection and try again.");
+      toast.error("Sign-in unavailable", {
+        description: "Could not reach the sign-in service. Check your connection and try again.",
+      });
     } finally {
       setPending(false);
     }
@@ -71,11 +74,6 @@ export function AdminLoginForm() {
               maxLength={1024}
             />
           </div>
-          {error && (
-            <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-              {error}
-            </p>
-          )}
           <Button
             type="submit"
             className="w-full bg-reenz-green text-white hover:bg-reenz-forest focus-visible:ring-reenz-leaf"

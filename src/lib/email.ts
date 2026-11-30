@@ -1,3 +1,4 @@
+import { createTransport } from "nodemailer";
 import type { CustomerOrder } from "@/lib/orders";
 
 type ContactEmailDetails = {
@@ -5,14 +6,6 @@ type ContactEmailDetails = {
   email: string;
   phone: string;
   message: string;
-};
-
-type EmailMessage = {
-  to: string;
-  subject: string;
-  text: string;
-  html: string;
-  replyTo?: string;
 };
 
 function escapeHtml(value: string): string {
@@ -35,64 +28,58 @@ function formatPrice(cents: number): string {
   }).format(cents / 100)}`;
 }
 
-async function sendEmail(message: EmailMessage): Promise<void> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM;
-  if (!apiKey || !from) {
-    throw new Error("Set RESEND_API_KEY and EMAIL_FROM to enable email delivery.");
+function createGmailTransporter() {
+  const account = process.env.GMAIL_USER?.trim();
+  const appPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+  if (!account || !appPassword) {
+    throw new Error("Set GMAIL_USER and GMAIL_APP_PASSWORD to enable email delivery.");
   }
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: [message.to],
-      subject: message.subject,
-      text: message.text,
-      html: message.html,
-      ...(message.replyTo ? { reply_to: message.replyTo } : {}),
+  return {
+    account,
+    transporter: createTransport({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: { user: account, pass: appPassword },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
     }),
-    signal: AbortSignal.timeout(10_000),
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    throw new Error(`Email provider returned HTTP ${response.status}.`);
-  }
+  };
 }
 
 export async function sendContactNotification(details: ContactEmailDetails): Promise<void> {
-  const to = process.env.CONTACT_EMAIL;
-  if (!to) {
-    throw new Error("Set CONTACT_EMAIL to receive contact form messages.");
-  }
-
+  const { account, transporter } = createGmailTransporter();
   const message = escapeHtml(details.message).replace(/\r?\n/g, "<br>");
-  await sendEmail({
-    to,
+
+  await transporter.sendMail({
+    from: { name: "Reenz Organic", address: account },
+    to: account,
     replyTo: details.email,
-    subject: "New contact form message | Reenz Organic",
+    subject: "[CONTACT] New contact form message | Reenz Organic",
     text: [
+      "Message type: CONTACT FORM",
       `Name: ${details.name}`,
       `Email: ${details.email}`,
-      `Phone: ${details.phone || "Not provided"}`,
+      `WhatsApp / phone: ${details.phone || "Not provided"}`,
       "",
+      "Message:",
       details.message,
     ].join("\n"),
     html: [
+      "<h1>New contact form message</h1>",
       `<p><strong>Name:</strong> ${escapeHtml(details.name)}</p>`,
       `<p><strong>Email:</strong> ${escapeHtml(details.email)}</p>`,
-      `<p><strong>Phone:</strong> ${escapeHtml(details.phone || "Not provided")}</p>`,
-      `<p>${message}</p>`,
+      `<p><strong>WhatsApp / phone:</strong> ${escapeHtml(details.phone || "Not provided")}</p>`,
+      `<p><strong>Message:</strong><br>${message}</p>`,
     ].join(""),
   });
 }
 
-export async function sendOrderConfirmation(order: CustomerOrder): Promise<void> {
+export async function sendOrderNotification(order: CustomerOrder): Promise<void> {
+  const { account, transporter } = createGmailTransporter();
+
   const rows = order.items.map((item) => {
     const line = `${item.name} (${item.option}) x ${item.quantity}`;
     const lineTotal = formatPrice(item.unitPriceCents * item.quantity);
@@ -107,29 +94,33 @@ export async function sendOrderConfirmation(order: CustomerOrder): Promise<void>
     .join("");
   const address = escapeHtml(order.address).replace(/\r?\n/g, "<br>");
 
-  await sendEmail({
-    to: order.email,
-    subject: `Order confirmation #${order.id.slice(0, 8)} | Reenz Organic`,
+  await transporter.sendMail({
+    from: { name: "Reenz Organic", address: account },
+    to: account,
+    ...(order.email ? { replyTo: order.email } : {}),
+    subject: `[ORDER] New order #${order.id.slice(0, 8)} | Reenz Organic`,
     text: [
-      `Hi ${order.customerName},`,
-      "",
-      "Thanks for your order. Our team will follow up about delivery.",
+      `Message type: ORDER / CHECKOUT`,
+      `Order: #${order.id.slice(0, 8)}`,
+      `Customer: ${order.customerName}`,
+      `Customer email: ${order.email || "Not provided"}`,
+      `WhatsApp / phone: ${order.phone}`,
+      `Delivery address: ${order.address}`,
       "",
       itemText,
       `Total: ${formatPrice(order.totalCents)}`,
-      `Delivery address: ${order.address}`,
-      `Order: #${order.id.slice(0, 8)}`,
-      "",
-      "Payment is collected on delivery.",
+      `Status: ${order.status}`,
     ].join("\n"),
     html: [
-      `<p>Hi ${escapeHtml(order.customerName)},</p>`,
-      "<p>Thanks for your order. Our team will follow up about delivery.</p>",
+      `<h1>New order #${escapeHtml(order.id.slice(0, 8))}</h1>`,
+      "<p><strong>Message type:</strong> Order / checkout</p>",
+      `<p><strong>Customer:</strong> ${escapeHtml(order.customerName)}</p>`,
+      `<p><strong>Customer email:</strong> ${escapeHtml(order.email || "Not provided")}</p>`,
+      `<p><strong>WhatsApp / phone:</strong> ${escapeHtml(order.phone)}</p>`,
+      `<p><strong>Delivery address:</strong><br>${address}</p>`,
       `<ul>${itemHtml}</ul>`,
       `<p><strong>Total:</strong> ${escapeHtml(formatPrice(order.totalCents))}</p>`,
-      `<p><strong>Delivery address:</strong><br>${address}</p>`,
-      `<p><strong>Order:</strong> #${escapeHtml(order.id.slice(0, 8))}</p>`,
-      "<p>Payment is collected on delivery.</p>",
+      `<p><strong>Status:</strong> ${escapeHtml(order.status)}</p>`,
     ].join(""),
   });
 }

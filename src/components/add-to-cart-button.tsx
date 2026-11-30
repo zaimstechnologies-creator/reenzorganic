@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { addCartLine } from "@/lib/cart";
+import { toast } from "sonner";
 
 export function AddToCartButton({
   productId,
@@ -16,25 +17,22 @@ export function AddToCartButton({
   className: string;
   children?: ReactNode;
 }) {
-  const [status, setStatus] = useState("");
-
   function addToCart() {
     try {
       addCartLine(productId, variantId, 1);
-      setStatus(`${productName} added to your cart.`);
+      toast.success("Added to cart", {
+        description: `${productName} was added to your cart.`,
+      });
     } catch (cause) {
-      setStatus(cause instanceof Error ? cause.message : "The item could not be added.");
+      toast.error("Could not add item", {
+        description: cause instanceof Error ? cause.message : "The item could not be added.",
+      });
     }
   }
 
   return (
-    <>
-      <button className={className} type="button" onClick={addToCart}>
-        {children}
-      </button>
-      <span className="sr-only" role="status" aria-live="polite">
-        {status}
-      </span>
-    </>
+    <button className={className} type="button" onClick={addToCart}>
+      {children}
+    </button>
   );
 }

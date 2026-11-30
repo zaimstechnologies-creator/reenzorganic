@@ -16,9 +16,8 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 ```
 
 - `GEMINI_API_KEY` (or `GOOGLE_API_KEY`): a server-only Google Gemini API key for generating product descriptions with Gemini 3.5 Flash-Lite. Google offers this model on its free tier subject to current quotas and terms.
-- `RESEND_API_KEY`: a server-only API key from Resend for transactional email.
-- `EMAIL_FROM`: the verified sender address in Resend, for example `Reenz Organic <orders@yourdomain.com>`.
-- `CONTACT_EMAIL`: the inbox address that receives contact form messages.
+- `GMAIL_USER`: the Gmail account that sends and receives new order emails.
+- `GMAIL_APP_PASSWORD`: a Google App Password for SMTP. Do not use your regular Gmail password. Enable 2-Step Verification and create an App Password in your Google Account security settings.
 
 Keep `.env.local` private; it is ignored by Git.
 
@@ -39,14 +38,14 @@ Admin sessions use signed, HTTP-only, same-site cookies and expire after eight h
 
 ## Orders and contact
 
-The store has its own checkout flow with cash on delivery. The server verifies that every selected option is currently published, recalculates the total using the latest database prices, and saves an order snapshot in MongoDB. Customers who provide an email address receive an order confirmation when email delivery is configured. The admin can track orders as pending, confirmed, shipped, completed, or cancelled. No online card processor is configured.
+The store has its own checkout flow with cash on delivery. The server verifies that every selected option is currently published, recalculates the total using the latest database prices, and saves an order snapshot in MongoDB. The configured `GMAIL_USER` inbox receives clearly labeled `[ORDER]` messages with the customer phone number, address, items, and total. The customer email is included for replies; no separate customer confirmation is sent. The admin can track orders as pending, confirmed, shipped, completed, or cancelled. No online card processor is configured.
 
-The contact form stores messages in MongoDB and emails the configured `CONTACT_EMAIL` inbox. Orders are stored in MongoDB and customers who provide an email address receive an order confirmation. Email delivery uses Resend; a provider outage does not undo a saved contact message or order, and the site reports when a notification could not be sent.
+The contact form saves messages in MongoDB and sends them to the same `GMAIL_USER` inbox with a `[CONTACT]` subject and labeled sender details. If SMTP delivery fails, the saved message or order is retained and the form reports the email failure.
 
 ## Vercel deployment
 
 1. Create a MongoDB Atlas database and set `MONGODB_URI` and (optionally) `MONGODB_DB` in the Vercel deployment environment. Allow the deployment to connect to the Atlas cluster using its network-access settings.
-2. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, and `CONTACT_EMAIL` in Vercel project settings. Verify the sender domain with Resend. Keep the values private and use separate credentials for production.
+2. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `GEMINI_API_KEY`, `GMAIL_USER`, and `GMAIL_APP_PASSWORD` in Vercel project settings. Keep the App Password private and use a separate Google App Password for production.
 3. Deploy the app. Required indexes are initialized idempotently on first use; product and image data are read from MongoDB in both local and production environments.
 
 ## Validation

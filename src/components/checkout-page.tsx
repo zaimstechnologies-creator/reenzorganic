@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { clearCart, type CartLine } from "@/lib/cart";
 import type { Product } from "@/lib/products";
 import { useCartState } from "@/components/use-cart-state";
+import { toast } from "sonner";
 
 function formatPrice(cents: number): string {
   return `Rs.${new Intl.NumberFormat("en-PK", {
@@ -30,7 +31,7 @@ function getProductAndVariant(line: CartLine, products: Product[]) {
 type PlacedOrder = {
   id: string;
   totalCents: number;
-  confirmationEmailSent?: boolean;
+  orderNotificationSent: boolean;
 };
 
 function readPlacedOrder(value: unknown): PlacedOrder | null {
@@ -45,24 +46,22 @@ function readPlacedOrder(value: unknown): PlacedOrder | null {
     !("totalCents" in value.order) ||
     typeof value.order.totalCents !== "number" ||
     !Number.isSafeInteger(value.order.totalCents) ||
-    value.order.totalCents < 0
+    value.order.totalCents < 0 ||
+    !("orderNotificationSent" in value) ||
+    typeof value.orderNotificationSent !== "boolean"
   ) {
     return null;
   }
   return {
     id: value.order.id,
     totalCents: value.order.totalCents,
-    confirmationEmailSent:
-      "confirmationEmailSent" in value && typeof value.confirmationEmailSent === "boolean"
-        ? value.confirmationEmailSent
-        : undefined,
+    orderNotificationSent: value.orderNotificationSent,
   };
 }
 
 export function CheckoutPage({ products }: { products: Product[] }) {
   const { lines, ready, error: cartError } = useCartState();
   const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState("");
   const [cartClearError, setCartClearError] = useState("");
   const [placedOrder, setPlacedOrder] = useState<PlacedOrder | null>(null);
   const resolvedLines = lines.map((line) => ({
@@ -82,7 +81,6 @@ export function CheckoutPage({ products }: { products: Product[] }) {
   async function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitting(true);
-    setSubmitError("");
     setCartClearError("");
 
     const formData = new FormData(event.currentTarget);
@@ -115,6 +113,15 @@ export function CheckoutPage({ products }: { products: Product[] }) {
       }
 
       setPlacedOrder(order);
+      if (order.orderNotificationSent) {
+        toast.success("Order placed", {
+          description: "Your order was saved and the team was emailed.",
+        });
+      } else {
+        toast.warning("Order saved", {
+          description: "Your order was saved, but the team email could not be sent.",
+        });
+      }
       try {
         clearCart();
       } catch (cause) {
@@ -125,9 +132,9 @@ export function CheckoutPage({ products }: { products: Product[] }) {
         );
       }
     } catch (cause) {
-      setSubmitError(
-        cause instanceof Error ? cause.message : "Checkout could not be completed.",
-      );
+      toast.error("Checkout failed", {
+        description: cause instanceof Error ? cause.message : "Checkout could not be completed.",
+      });
     } finally {
       setSubmitting(false);
     }
@@ -161,9 +168,9 @@ export function CheckoutPage({ products }: { products: Product[] }) {
               <p className="mb-2 text-sm leading-6 text-reenz-muted">
                 Thank you. Your order has been saved and our team will follow up about delivery.
               </p>
-              {placedOrder.confirmationEmailSent === false && (
+              {!placedOrder.orderNotificationSent && (
                 <p className="mb-2 text-sm text-amber-800" role="status">
-                  Your order is saved, but we couldn’t send the email confirmation.
+                  Your order is saved, but we couldn’t notify our team by email.
                 </p>
               )}
               <p className="mb-5 text-sm text-reenz-muted">
@@ -201,11 +208,6 @@ export function CheckoutPage({ products }: { products: Product[] }) {
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
               <form className="grid gap-4 rounded-2xl border border-reenz-border bg-reenz-paper p-5 shadow-sm sm:p-6" onSubmit={submitOrder}>
                 <h2 className="mb-1 font-heading text-2xl text-reenz-forest">Delivery details</h2>
-                {submitError && (
-                  <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-                    {submitError}
-                  </p>
-                )}
                 <label className="grid gap-2 text-sm font-semibold text-reenz-green">
                   Full name
                   <input className="min-h-12 w-full rounded-xl border border-reenz-border bg-white px-4 text-sm text-reenz-ink outline-none focus:border-reenz-leaf focus:ring-2 focus:ring-reenz-leaf/20" name="name" autoComplete="name" required minLength={2} maxLength={100} />

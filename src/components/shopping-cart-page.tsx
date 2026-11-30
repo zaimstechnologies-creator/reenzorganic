@@ -3,10 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Minus, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
 import { clearCart, removeCartLine, updateCartLineQuantity, type CartLine } from "@/lib/cart";
 import type { Product } from "@/lib/products";
 import { useCartState } from "@/components/use-cart-state";
+import { toast } from "sonner";
 
 function formatPrice(cents: number): string {
   return `Rs.${new Intl.NumberFormat("en-PK", {
@@ -23,7 +23,6 @@ function getProductAndVariant(line: CartLine, products: Product[]) {
 
 export function ShoppingCartPage({ products }: { products: Product[] }) {
   const { lines, ready, error: cartError } = useCartState();
-  const [actionError, setActionError] = useState("");
   const resolvedLines = lines.map((line) => ({
     line,
     ...getProductAndVariant(line, products),
@@ -38,12 +37,16 @@ export function ShoppingCartPage({ products }: { products: Product[] }) {
     (item) => !item.product || !item.variant,
   ).length;
 
-  function runCartAction(action: () => void) {
-    setActionError("");
+  function runCartAction(action: () => void, successMessage?: string) {
     try {
       action();
+      if (successMessage) {
+        toast.success(successMessage);
+      }
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "The cart could not be updated.");
+      toast.error("Cart could not be updated", {
+        description: cause instanceof Error ? cause.message : "Please try again.",
+      });
     }
   }
 
@@ -57,18 +60,16 @@ export function ShoppingCartPage({ products }: { products: Product[] }) {
             Review your items before adding delivery details.
           </p>
 
-          {(cartError || actionError) && (
+          {cartError && (
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-              <span>{actionError || cartError}</span>
-              {cartError && (
-                <button
-                  className="cursor-pointer font-semibold underline underline-offset-4"
-                  type="button"
-                  onClick={() => runCartAction(clearCart)}
-                >
-                  Clear saved cart
-                </button>
-              )}
+              <span>{cartError}</span>
+              <button
+                className="cursor-pointer font-semibold underline underline-offset-4"
+                type="button"
+                onClick={() => runCartAction(clearCart, "Saved cart cleared.")}
+              >
+                Clear saved cart
+              </button>
             </div>
           )}
 
@@ -139,7 +140,12 @@ export function ShoppingCartPage({ products }: { products: Product[] }) {
                         className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-reenz-muted hover:bg-reenz-sage hover:text-reenz-forest"
                         type="button"
                         aria-label={`Remove ${product?.name ?? "unavailable product"} from cart`}
-                        onClick={() => runCartAction(() => removeCartLine(line.productId, line.variantId))}
+                        onClick={() =>
+                          runCartAction(
+                            () => removeCartLine(line.productId, line.variantId),
+                            `${product?.name ?? "Item"} removed from cart.`,
+                          )
+                        }
                       >
                         <Trash2 aria-hidden="true" size={17} />
                       </button>
@@ -169,7 +175,7 @@ export function ShoppingCartPage({ products }: { products: Product[] }) {
                 <button
                   className="mt-3 min-h-10 w-full cursor-pointer rounded-full border border-reenz-border bg-transparent text-sm font-semibold text-reenz-green hover:bg-reenz-cream"
                   type="button"
-                  onClick={() => runCartAction(clearCart)}
+                  onClick={() => runCartAction(clearCart, "Cart cleared.")}
                 >
                   Clear cart
                 </button>

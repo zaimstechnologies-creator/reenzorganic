@@ -27,6 +27,7 @@ import {
   type ProductVariant,
 } from "@/lib/products";
 import { useCartState } from "@/components/use-cart-state";
+import { toast } from "sonner";
 
 type CatalogCategory = ProductCategory | "all";
 
@@ -55,7 +56,6 @@ function CatalogProductCard({
   const defaultVariant = product.variants[0];
   const [selectedVariantId, setSelectedVariantId] = useState(defaultVariant.id);
   const [quantity, setQuantity] = useState(1);
-  const [cartMessage, setCartMessage] = useState("");
   const selectedVariant =
     product.variants.find((variant) => variant.id === selectedVariantId) ?? defaultVariant;
   const title = product.name.replace(/^(?:REENZ\s+|Imperial\s+)/i, "");
@@ -180,18 +180,12 @@ function CatalogProductCard({
               <button
                 className="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-reenz-green px-4 py-3 text-sm font-semibold text-white no-underline shadow-sm transition hover:bg-reenz-forest"
                 type="button"
-                onClick={() => {
-                  onAddToCart(product, selectedVariant, quantity);
-                  setCartMessage(`${quantity} ${quantity === 1 ? "item" : "items"} added to your cart.`);
-                }}
+                onClick={() => onAddToCart(product, selectedVariant, quantity)}
               >
                 <ShoppingCart aria-hidden="true" size={17} />
                 Add to cart
               </button>
             </div>
-            <p className="mt-3 min-h-5 text-sm font-medium text-reenz-green" role="status" aria-live="polite">
-              {cartMessage}
-            </p>
           </div>
         </div>
       </DialogContent>
@@ -208,16 +202,19 @@ export function CatalogBrowser({
 }) {
   const [category, setCategory] = useState<CatalogCategory>(initialCategory);
   const [query, setQuery] = useState("");
-  const [cartStatus, setCartStatus] = useState("");
   const { lines: cartLines } = useCartState();
   const cartCount = cartLines.reduce((total, line) => total + line.quantity, 0);
 
   function addToCart(product: Product, variant: ProductVariant, quantity: number) {
     try {
       addCartLine(product.id, variant.id, quantity);
-      setCartStatus(`${product.name} added to your cart.`);
+      toast.success("Added to cart", {
+        description: `${quantity} ${quantity === 1 ? "item" : "items"} of ${product.name} added.`,
+      });
     } catch (cause) {
-      setCartStatus(cause instanceof Error ? cause.message : "The item could not be added.");
+      toast.error("Could not add item", {
+        description: cause instanceof Error ? cause.message : "The item could not be added.",
+      });
     }
   }
 
@@ -372,10 +369,6 @@ export function CatalogBrowser({
               )}
             </div>
           </header>
-          <p className="sr-only" role="status" aria-live="polite">
-            {cartStatus}
-          </p>
-
           <section className="pt-4" aria-labelledby="catalog-products-heading">
             {visibleProducts.length > 0 ? (
               <div className="catalog-results-scroll w-full px-1 pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-gold lg:h-[min(35rem,calc(100svh-14rem))] lg:min-h-[28rem] lg:overflow-y-scroll lg:overscroll-contain lg:pr-3" role="region" aria-label="Product results" tabIndex={0}>

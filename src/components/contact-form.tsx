@@ -1,19 +1,16 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
 
 export function ContactForm() {
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
     setSending(true);
-    setError("");
-    setSuccess("");
 
     try {
       const response = await fetch("/api/contact", {
@@ -31,20 +28,27 @@ export function ContactForm() {
         throw new Error(result.error ?? "Your message could not be sent.");
       }
       form.reset();
-      setSuccess(
-        result.emailSent === false
-          ? "Your message was saved, but we couldn't email the team notification. Please contact us again later if you don't hear back."
-          : "Thanks for reaching out. Your message has been received.",
-      );
+      if (result.emailSent === false) {
+        toast.warning("Message saved", {
+          description: "Your message was saved, but the team email could not be sent.",
+        });
+      } else {
+        toast.success("Message sent", {
+          description: "Your message was emailed to our team.",
+        });
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Your message could not be sent.");
+      toast.error("Message not sent", {
+        description: cause instanceof Error ? cause.message : "Your message could not be sent.",
+      });
     } finally {
       setSending(false);
     }
   }
 
   return (
-    <form className="grid gap-4" onSubmit={submit}>
+    <>
+      <form className="grid gap-4" onSubmit={submit}>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="grid gap-2">
           <label className="text-sm font-semibold text-reenz-green" htmlFor="contact-name">Name</label>
@@ -103,12 +107,11 @@ export function ContactForm() {
           className="w-full resize-y rounded-xl border border-reenz-border bg-white px-4 py-3 text-sm text-reenz-ink outline-none transition placeholder:text-reenz-muted focus:border-reenz-leaf focus:ring-2 focus:ring-reenz-leaf/20"
         />
       </div>
-      {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
-      {success && <p className="rounded-xl bg-reenz-sage p-3 text-sm text-reenz-green" role="status">{success}</p>}
       <button className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-reenz-green px-5 py-3 text-sm font-semibold text-white no-underline shadow-sm transition hover:bg-reenz-forest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-gold disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={sending}>
         {sending ? "Sending…" : "Send message"} <span aria-hidden="true">&rarr;</span>
       </button>
-      <p className="m-0 text-xs text-reenz-muted">Your message is stored securely for the Reenz Organic team.</p>
-    </form>
+      <p className="m-0 text-xs text-reenz-muted">Contact messages are saved and emailed to the Reenz Organic team.</p>
+      </form>
+    </>
   );
 }
