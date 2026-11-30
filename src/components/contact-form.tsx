@@ -23,23 +23,17 @@ export function ContactForm() {
           message: formData.get("message"),
         }),
       });
-      const result: { error?: string; emailSent?: boolean } = await response.json();
+      const result: { error?: string } = await response.json();
       if (!response.ok) {
-        throw new Error(result.error ?? "Your message could not be sent.");
+        throw new Error(result.error ?? "Your message could not be saved.");
       }
       form.reset();
-      if (result.emailSent === false) {
-        toast.warning("Message saved", {
-          description: "Your message was saved, but the team email could not be sent.",
-        });
-      } else {
-        toast.success("Message sent", {
-          description: "Your message was emailed to our team.",
-        });
-      }
+      toast.success("Message saved", {
+        description: "Your message has been saved.",
+      });
     } catch (cause) {
-      toast.error("Message not sent", {
-        description: cause instanceof Error ? cause.message : "Your message could not be sent.",
+      toast.error("Message not saved", {
+        description: cause instanceof Error ? cause.message : "Your message could not be saved.",
       });
     } finally {
       setSending(false);
@@ -108,9 +102,9 @@ export function ContactForm() {
         />
       </div>
       <button className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-reenz-green px-5 py-3 text-sm font-semibold text-white no-underline shadow-sm transition hover:bg-reenz-forest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reenz-gold disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={sending}>
-        {sending ? "Sending…" : "Send message"} <span aria-hidden="true">&rarr;</span>
+        {sending ? "Saving…" : "Send message"} <span aria-hidden="true">&rarr;</span>
       </button>
-      <p className="m-0 text-xs text-reenz-muted">Contact messages are saved and emailed to the Reenz Organic team.</p>
+      <p className="m-0 text-xs text-reenz-muted">Contact messages are saved with our records.</p>
       </form>
     </>
   );

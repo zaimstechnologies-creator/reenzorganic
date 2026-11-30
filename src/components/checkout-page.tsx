@@ -31,7 +31,6 @@ function getProductAndVariant(line: CartLine, products: Product[]) {
 type PlacedOrder = {
   id: string;
   totalCents: number;
-  orderNotificationSent: boolean;
 };
 
 function readPlacedOrder(value: unknown): PlacedOrder | null {
@@ -46,16 +45,13 @@ function readPlacedOrder(value: unknown): PlacedOrder | null {
     !("totalCents" in value.order) ||
     typeof value.order.totalCents !== "number" ||
     !Number.isSafeInteger(value.order.totalCents) ||
-    value.order.totalCents < 0 ||
-    !("orderNotificationSent" in value) ||
-    typeof value.orderNotificationSent !== "boolean"
+    value.order.totalCents < 0
   ) {
     return null;
   }
   return {
     id: value.order.id,
     totalCents: value.order.totalCents,
-    orderNotificationSent: value.orderNotificationSent,
   };
 }
 
@@ -113,15 +109,9 @@ export function CheckoutPage({ products }: { products: Product[] }) {
       }
 
       setPlacedOrder(order);
-      if (order.orderNotificationSent) {
-        toast.success("Order placed", {
-          description: "Your order was saved and the team was emailed.",
-        });
-      } else {
-        toast.warning("Order saved", {
-          description: "Your order was saved, but the team email could not be sent.",
-        });
-      }
+      toast.success("Order placed", {
+        description: "Your order details have been saved.",
+      });
       try {
         clearCart();
       } catch (cause) {
@@ -168,11 +158,6 @@ export function CheckoutPage({ products }: { products: Product[] }) {
               <p className="mb-2 text-sm leading-6 text-reenz-muted">
                 Thank you. Your order has been saved and our team will follow up about delivery.
               </p>
-              {!placedOrder.orderNotificationSent && (
-                <p className="mb-2 text-sm text-amber-800" role="status">
-                  Your order is saved, but we couldn’t notify our team by email.
-                </p>
-              )}
               <p className="mb-5 text-sm text-reenz-muted">
                 Order <strong className="font-semibold text-reenz-forest">#{placedOrder.id.slice(0, 8)}</strong>
                 {" · "}

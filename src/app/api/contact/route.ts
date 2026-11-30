@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { createContactMessage } from "@/lib/database";
 import { isSameOriginRequest } from "@/lib/admin-auth";
-import { sendContactNotification } from "@/lib/email";
 
 type ContactBody = {
   name: string;
@@ -68,13 +67,5 @@ export async function POST(request: Request) {
     );
   }
 
-  let emailSent = true;
-  try {
-    await sendContactNotification(details);
-  } catch (error) {
-    emailSent = false;
-    console.error("Could not email contact message notification.", error);
-  }
-
-  return NextResponse.json({ sent: true, emailSent }, { status: 201 });
+  return NextResponse.json({ sent: true }, { status: 201 });
 }

@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { createOrder } from "@/lib/database";
 import type { CheckoutDetails, CheckoutLine } from "@/lib/orders";
 import { isSameOriginRequest } from "@/lib/admin-auth";
-import { sendOrderNotification } from "@/lib/email";
 
 type CheckoutRequest = Omit<CheckoutDetails, "customerName"> & {
   name: string;
@@ -99,18 +98,9 @@ export async function POST(request: Request) {
     );
   }
 
-  let orderNotificationSent = true;
-  try {
-    await sendOrderNotification(order);
-  } catch (error) {
-    orderNotificationSent = false;
-    console.error("Could not email new order notification.", error);
-  }
-
   return NextResponse.json(
     {
       order: { id: order.id, totalCents: order.totalCents, status: order.status },
-      orderNotificationSent,
     },
     { status: 201, headers: { "Cache-Control": "no-store" } },
   );
